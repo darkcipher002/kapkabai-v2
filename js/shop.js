@@ -17,7 +17,7 @@
         } catch(e) {
             console.warn('Firebase init failed:', e);
         }
-
+// update all delivey fee to 10
         let products = [];
         let cart = [];
         let currentFilter = 'all';
