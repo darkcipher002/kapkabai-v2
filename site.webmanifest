@@ -1,0 +1,25 @@
+{
+  "name": "Kapkabai Farm",
+  "short_name": "Kapkabai",
+  "description": "Fresh dairy, poultry & garden produce from a family-run organic farm in Nandi County, Kenya.",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f9faf2",
+  "theme_color": "#012d1d",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/assets/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

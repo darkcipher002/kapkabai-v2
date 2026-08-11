@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kapkabai Farm Marketplace Storefront</title>
+<meta name="description" content="Order fresh dairy, free-range poultry, eggs and garden produce online from Kapkabai Farm, with secure Paystack checkout and delivery across Nandi County.">
+
+<!-- SEO -->
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://kapkabai.vercel.app/shop.html">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/assets/favicon-16x16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta name="theme-color" content="#012d1d">
+<link rel="manifest" href="/site.webmanifest">
+
+<!-- Open Graph / Facebook / WhatsApp link previews -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kapkabai Farm">
+<meta property="og:title" content="Farm Shop — Kapkabai Farm">
+<meta property="og:description" content="Order fresh dairy, free-range poultry, eggs and garden produce online from Kapkabai Farm, with secure Paystack checkout and delivery across Nandi County.">
+<meta property="og:url" content="https://kapkabai.vercel.app/shop.html">
+<meta property="og:image" content="https://kapkabai.vercel.app/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_KE">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Farm Shop — Kapkabai Farm">
+<meta name="twitter:description" content="Order fresh dairy, free-range poultry, eggs and garden produce online from Kapkabai Farm, with secure Paystack checkout and delivery across Nandi County.">
+<meta name="twitter:image" content="https://kapkabai.vercel.app/assets/og-image.png">
+
+<!-- Google Analytics (GA4) — replace G-XXXXXXXXXX with your real Measurement ID from analytics.google.com -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-XXXXXXXXXX');
+</script>
+<!-- Vercel Web Analytics — works automatically once enabled in your Vercel project dashboard -->
+<script defer src="/_vercel/insights/script.js"></script>
+
+<!-- Structured Data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "Farm Shop — Kapkabai Farm",
+  "description": "Order fresh dairy, free-range poultry, eggs and garden produce online from Kapkabai Farm, with secure Paystack checkout and delivery across Nandi County.",
+  "url": "https://kapkabai.vercel.app/shop.html",
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "Kapkabai Farm",
+    "url": "https://kapkabai.vercel.app/"
+  }
+}
+</script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+   <script src="https://js.paystack.co/v2/inline.js"></script>
+   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="css/shop.css">
+</head>
+<body class="min-h-screen flex flex-col relative">
+
+    <!-- AUTH GATE: shown until Firebase confirms who's logged in -->
+    <div id="auth-gate" class="fixed inset-0 z-[100] bg-[#f9faf2] flex items-center justify-center">
+        <div class="flex flex-col items-center gap-3">
+            <span class="material-symbols-outlined text-4xl text-[#012d1d] animate-spin">progress_activity</span>
+            <p class="text-sm text-[#5d6b60] font-semibold">Checking your session…</p>
+        </div>
+    </div>
+
+    <!-- PENDING APPROVAL GATE -->
+    <div id="pending-gate" class="fixed inset-0 z-[100] bg-[#f9faf2] flex items-center justify-center px-4" style="display:none">
+        <div class="max-w-sm w-full bg-white rounded-2xl shadow-xl p-6 text-center">
+            <span class="material-symbols-outlined text-4xl text-amber-500">hourglass_top</span>
+            <h2 class="text-lg font-bold text-[#012d1d] mt-3">Your account is awaiting approval</h2>
+            <p class="text-sm text-[#5d6b60] mt-2">Kapkabai Farm reviews every new sign-up before granting shop access. You'll be able to order as soon as an administrator approves your account.</p>
+            <button onclick="location.reload()" class="w-full mt-5 bg-[#012d1d] text-white py-2.5 rounded-xl font-bold text-sm hover:opacity-90">Check Again</button>
+            <button onclick="logout()" class="w-full mt-2 border border-gray-200 py-2.5 rounded-xl font-bold text-sm hover:bg-gray-50">Sign Out</button>
+        </div>
+    </div>
+
+    <!-- DISABLED ACCOUNT GATE -->
+    <div id="disabled-gate" class="fixed inset-0 z-[100] bg-[#f9faf2] flex items-center justify-center px-4" style="display:none">
+        <div class="max-w-sm w-full bg-white rounded-2xl shadow-xl p-6 text-center">
+            <span class="material-symbols-outlined text-4xl text-red-500">block</span>
+            <h2 class="text-lg font-bold text-[#012d1d] mt-3">This account has been disabled</h2>
+            <p class="text-sm text-[#5d6b60] mt-2">Please contact Kapkabai Farm directly if you believe this is a mistake.</p>
+            <button onclick="logout()" class="w-full mt-5 bg-[#012d1d] text-white py-2.5 rounded-xl font-bold text-sm hover:opacity-90">Sign Out</button>
+        </div>
+    </div>
+
+    <!-- HEADER -->
+    <header class="fixed top-0 left-0 w-full h-16 z-40 px-4 md:px-8 flex items-center justify-between shadow-sm bg-white/95 backdrop-blur-xl border-b border-[#e2e3db]">
+        <a href="index.html" class="flex items-center gap-3 group">
+            <div class="w-10 h-10 bg-[#8ed94f] rounded-xl flex items-center justify-center transition-transform group-hover:rotate-[-8deg] group-hover:scale-105">
+                <span class="material-symbols-outlined text-[#012d1d]" style="font-size:22px;font-variation-settings:'FILL' 1">psychiatry</span>
+            </div>
+            <div>
+                <h1 class="font-display font-extrabold text-lg tracking-tight text-[#012d1d] leading-none">Kapkabai <span class="text-[#5da32e]">Farm</span></h1>
+                <p class="text-[10px] font-mono text-[#5d6b60] tracking-widest uppercase">Harvest Market</p>
+            </div>
+        </a>
+
+        <div class="flex items-center gap-3">
+            <div class="hidden md:flex items-center bg-[#edefe7] rounded-xl px-3 py-2 border border-[#e2e3db] w-64">
+                <span class="material-symbols-outlined text-[#5d6b60] text-lg">search</span>
+                <input type="text" id="search-input" placeholder="Search produce..." class="bg-transparent border-none outline-none text-sm ml-2 w-full text-[#14211a] placeholder:text-[#5d6b60]/60">
+            </div>
+
+            <button onclick="openOrders()" class="p-2.5 bg-[#edefe7] rounded-xl hover:bg-[#e2e3db] transition-colors group" title="My Orders">
+                <span class="material-symbols-outlined text-[#012d1d] text-xl group-hover:scale-110 transition-transform">receipt_long</span>
+            </button>
+
+            <button onclick="toggleCart()" class="relative p-2.5 bg-[#edefe7] rounded-xl hover:bg-[#e2e3db] transition-colors group">
+                <span class="material-symbols-outlined text-[#012d1d] text-xl group-hover:scale-110 transition-transform">shopping_basket</span>
+                <span id="cart-badge" class="absolute -top-1 -right-1 w-5 h-5 bg-[#f59e0b] text-white text-[10px] font-bold flex items-center justify-center rounded-full badge-pulse hidden">0</span>
+            </button>
+
+            <button onclick="openAccount()" class="p-2.5 bg-[#edefe7] rounded-xl hover:bg-[#e2e3db] transition-colors group" title="Account">
+                <span class="material-symbols-outlined text-[#012d1d] text-xl group-hover:scale-110 transition-transform">account_circle</span>
+            </button>
+
+            <button onclick="logout()" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-bold text-[#5d6b60] hover:text-[#012d1d] border border-[#e2e3db] rounded-xl hover:bg-[#edefe7] transition-colors">
+                <span class="material-symbols-outlined text-sm">logout</span>
+                <span class="hidden sm:inline">Sign Out</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- HERO -->
+    <section class="shop-hero pt-24 pb-10 md:pt-28 md:pb-14">
+        <div class="max-w-7xl mx-auto px-4 md:px-8 relative z-10">
+            <div class="max-w-2xl">
+                <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-4 py-1.5 mb-4">
+                    <span class="w-2 h-2 bg-[#8ed94f] rounded-full animate-pulse"></span>
+                    <span class="text-white/90 text-xs font-semibold tracking-wide">Farm Fresh • Same Day Harvest</span>
+                </div>
+                <h2 class="font-display text-3xl md:text-5xl font-black text-white tracking-tight leading-tight">
+                    From Our <span class="text-[#8ed94f]">Shamba</span><br>to Your Table
+                </h2>
+                <p class="text-white/70 mt-3 text-sm md:text-base max-w-md leading-relaxed">
+                    Premium organic produce, pasture-raised dairy, and free-range poultry — delivered straight from Kapkabai Farm to your doorstep.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- CATEGORY FILTERS -->
+    <div class="sticky top-16 z-30 bg-[#f9faf2]/95 backdrop-blur-md border-b border-[#e2e3db] py-3">
+        <div class="max-w-7xl mx-auto px-4 md:px-8">
+            <div class="flex items-center gap-2 overflow-x-auto pb-1" id="category-filters">
+                <button onclick="filterCategory('all')" class="filter-chip active flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#e2e3db] text-xs font-bold whitespace-nowrap bg-[#012d1d] text-white" data-cat="all">
+                    <span class="material-symbols-outlined text-sm">apps</span> All Produce
+                </button>
+                <button onclick="filterCategory('DAIRY')" class="filter-chip flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#e2e3db] text-xs font-bold whitespace-nowrap bg-white text-[#1a1c18]" data-cat="DAIRY">
+                    <span class="material-symbols-outlined text-sm">water_drop</span> Dairy
+                </button>
+                <button onclick="filterCategory('VEGETABLES')" class="filter-chip flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#e2e3db] text-xs font-bold whitespace-nowrap bg-white text-[#1a1c18]" data-cat="VEGETABLES">
+                    <span class="material-symbols-outlined text-sm">eco</span> Vegetables
+                </button>
+                <button onclick="filterCategory('GRAINS')" class="filter-chip flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#e2e3db] text-xs font-bold whitespace-nowrap bg-white text-[#1a1c18]" data-cat="GRAINS">
+                    <span class="material-symbols-outlined text-sm">grain</span> Grains
+                </button>
+                <button onclick="filterCategory('FRUITS')" class="filter-chip flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#e2e3db] text-xs font-bold whitespace-nowrap bg-white text-[#1a1c18]" data-cat="FRUITS">
+                    <span class="material-symbols-outlined text-sm">nutrition</span> Fruits
+                </button>
+                <button onclick="filterCategory('POULTRY')" class="filter-chip flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#e2e3db] text-xs font-bold whitespace-nowrap bg-white text-[#1a1c18]" data-cat="POULTRY">
+                    <span class="material-symbols-outlined text-sm">egg</span> Poultry
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <main class="flex-grow pt-8 pb-16 max-w-7xl w-full mx-auto px-4 md:px-8">
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h3 class="text-lg font-bold text-[#012d1d]">Fresh From the Farm</h3>
+                <p class="text-xs text-[#5d6b60] mt-0.5" id="results-count">Loading catalog...</p>
+            </div>
+            <div class="md:hidden flex items-center bg-white rounded-xl px-3 py-2 border border-[#e2e3db] w-40">
+                <span class="material-symbols-outlined text-[#5d6b60] text-sm">search</span>
+                <input type="text" id="mobile-search" placeholder="Search..." class="bg-transparent border-none outline-none text-xs ml-2 w-full text-[#14211a] placeholder:text-[#5d6b60]/60">
+            </div>
+        </div>
+
+        <div id="shop-catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            <!-- Skeleton Loading -->
+            <div class="bg-white rounded-2xl border border-[#e2e3db] overflow-hidden">
+                <div class="skeleton h-48 w-full"></div>
+                <div class="p-4 space-y-2">
+                    <div class="skeleton h-4 w-3/4"></div>
+                    <div class="skeleton h-3 w-full"></div>
+                    <div class="skeleton h-3 w-2/3"></div>
+                    <div class="flex justify-between pt-2">
+                        <div class="skeleton h-5 w-20"></div>
+                        <div class="skeleton h-8 w-24 rounded-lg"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-[#e2e3db] overflow-hidden hidden sm:block">
+                <div class="skeleton h-48 w-full"></div>
+                <div class="p-4 space-y-2">
+                    <div class="skeleton h-4 w-3/4"></div>
+                    <div class="skeleton h-3 w-full"></div>
+                    <div class="skeleton h-3 w-2/3"></div>
+                    <div class="flex justify-between pt-2">
+                        <div class="skeleton h-5 w-20"></div>
+                        <div class="skeleton h-8 w-24 rounded-lg"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-[#e2e3db] overflow-hidden hidden lg:block">
+                <div class="skeleton h-48 w-full"></div>
+                <div class="p-4 space-y-2">
+                    <div class="skeleton h-4 w-3/4"></div>
+                    <div class="skeleton h-3 w-full"></div>
+                    <div class="skeleton h-3 w-2/3"></div>
+                    <div class="flex justify-between pt-2">
+                        <div class="skeleton h-5 w-20"></div>
+                        <div class="skeleton h-8 w-24 rounded-lg"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-[#e2e3db] overflow-hidden hidden xl:block">
+                <div class="skeleton h-48 w-full"></div>
+                <div class="p-4 space-y-2">
+                    <div class="skeleton h-4 w-3/4"></div>
+                    <div class="skeleton h-3 w-full"></div>
+                    <div class="skeleton h-3 w-2/3"></div>
+                    <div class="flex justify-between pt-2">
+                        <div class="skeleton h-5 w-20"></div>
+                        <div class="skeleton h-8 w-24 rounded-lg"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="empty-state" class="hidden text-center py-20">
+            <div class="w-20 h-20 bg-[#edefe7] rounded-full flex items-center justify-center mx-auto mb-4">
+                <span class="material-symbols-outlined text-4xl text-[#5d6b60]/40">shopping_basket</span>
+            </div>
+            <h4 class="text-lg font-bold text-[#012d1d]">No products found</h4>
+            <p class="text-sm text-[#5d6b60] mt-1">Try adjusting your search or check back later for fresh arrivals.</p>
+        </div>
+    </main>
+
+    <!-- CART BACKDROP -->
+    <div id="cart-backdrop" class="cart-backdrop fixed inset-0 bg-black/50 backdrop-blur-sm z-50" onclick="toggleCart()"></div>
+
+    <!-- CART DRAWER -->
+    <div id="cart-drawer" class="cart-drawer fixed top-0 right-0 bottom-0 w-full max-w-md bg-white z-50 shadow-2xl flex flex-col">
+        <div class="flex items-center justify-between p-5 border-b border-[#e2e3db] bg-[#f9faf2]">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-[#8ed94f]/20 rounded-xl flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[#012d1d]">shopping_basket</span>
+                </div>
+                <div>
+                    <h3 class="font-bold text-[#012d1d] text-lg">Your Basket</h3>
+                    <p class="text-xs text-[#5d6b60]" id="cart-item-count">0 items</p>
+                </div>
+            </div>
+            <button onclick="toggleCart()" class="w-10 h-10 rounded-xl hover:bg-[#edefe7] flex items-center justify-center transition-colors">
+                <span class="material-symbols-outlined text-[#5d6b60]">close</span>
+            </button>
+        </div>
+
+        <div id="cart-items-feed" class="flex-1 overflow-y-auto p-5 space-y-3">
+            <div class="text-center py-12">
+                <div class="w-16 h-16 bg-[#edefe7] rounded-full flex items-center justify-center mx-auto mb-3">
+                    <span class="material-symbols-outlined text-3xl text-[#5d6b60]/40">shopping_basket</span>
+                </div>
+                <p class="text-sm text-[#5d6b60] font-medium">Your basket is empty</p>
+                <p class="text-xs text-[#5d6b60]/60 mt-1">Add some fresh produce to get started</p>
+            </div>
+        </div>
+
+        <div class="border-t border-[#e2e3db] bg-[#f9faf2] p-5 space-y-4">
+            <div class="space-y-2 text-sm">
+                <div class="flex justify-between text-[#5d6b60]">
+                    <span>Subtotal</span>
+                    <span class="font-mono font-semibold">KES <span id="cart-subtotal">0.00</span></span>
+                </div>
+                <div class="flex justify-between text-[#5d6b60]">
+                    <span class="flex items-center gap-1">
+                        <span class="material-symbols-outlined text-xs">local_shipping</span>
+                        Delivery Fee
+                    </span>
+                    <span class="font-mono font-semibold">KES <span id="cart-delivery">150.00</span></span>
+                </div>
+                <div class="border-t border-dashed border-[#e2e3db] pt-2 flex justify-between font-bold text-[#012d1d] text-base">
+                    <span>Total</span>
+                    <span class="font-mono">KES <span id="cart-total">150.00</span></span>
+                </div>
+            </div>
+
+            <button onclick="initiateCheckout()" id="checkout-btn" disabled class="w-full bg-[#012d1d] text-white py-4 rounded-xl font-bold text-sm shadow-lg hover:bg-[#1b4332] transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined">lock</span>
+                Proceed to Secure Checkout
+            </button>
+
+            <p class="text-[10px] text-center text-[#5d6b60]/60 flex items-center justify-center gap-1">
+                <span class="material-symbols-outlined text-xs">shield</span>
+                Secured by Paystack • SSL Encrypted
+            </p>
+        </div>
+    </div>
+
+    <!-- CHECKOUT MODAL -->
+    <div id="checkout-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeCheckout()"></div>
+        <div class="pay-modal bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl relative z-10">
+            <div class="sticky top-0 bg-white border-b border-[#e2e3db] p-5 flex items-center justify-between z-10">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-[#8ed94f]/20 rounded-xl flex items-center justify-center">
+                        <span class="material-symbols-outlined text-[#012d1d]">credit_card</span>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-[#012d1d] text-lg">Secure Checkout</h3>
+                        <p class="text-xs text-[#5d6b60]">Complete your order with Paystack</p>
+                    </div>
+                </div>
+                <button onclick="closeCheckout()" class="w-10 h-10 rounded-xl hover:bg-[#edefe7] flex items-center justify-center transition-colors">
+                    <span class="material-symbols-outlined text-[#5d6b60]">close</span>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-5">
+                <div class="bg-[#edefe7] rounded-xl p-4 border border-[#e2e3db]">
+                    <h4 class="text-xs font-bold text-[#5d6b60] uppercase tracking-wider mb-3">Order Summary</h4>
+                    <div id="checkout-items" class="space-y-2 max-h-40 overflow-y-auto"></div>
+                    <div class="border-t border-[#e2e3db] mt-3 pt-3 flex justify-between font-bold text-[#012d1d]">
+                        <span>Total to Pay</span>
+                        <span class="font-mono text-lg">KES <span id="checkout-total">0.00</span></span>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <h4 class="text-xs font-bold text-[#5d6b60] uppercase tracking-wider">Delivery Details</h4>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-[#012d1d] mb-1">First Name</label>
+                            <input type="text" id="checkout-fname" class="w-full px-3 py-2.5 bg-white border border-[#e2e3db] rounded-xl text-sm focus:border-[#012d1d] focus:ring-2 focus:ring-[#012d1d]/10 outline-none transition-all" placeholder="John">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-[#012d1d] mb-1">Last Name</label>
+                            <input type="text" id="checkout-lname" class="w-full px-3 py-2.5 bg-white border border-[#e2e3db] rounded-xl text-sm focus:border-[#012d1d] focus:ring-2 focus:ring-[#012d1d]/10 outline-none transition-all" placeholder="Doe">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-[#012d1d] mb-1">Email Address</label>
+                        <input type="email" id="checkout-email" class="w-full px-3 py-2.5 bg-white border border-[#e2e3db] rounded-xl text-sm focus:border-[#012d1d] focus:ring-2 focus:ring-[#012d1d]/10 outline-none transition-all" placeholder="john@example.com">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-[#012d1d] mb-1">Phone Number</label>
+                        <input type="tel" id="checkout-phone" class="w-full px-3 py-2.5 bg-white border border-[#e2e3db] rounded-xl text-sm focus:border-[#012d1d] focus:ring-2 focus:ring-[#012d1d]/10 outline-none transition-all" placeholder="+254 712 345 678">
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-xs font-semibold text-[#012d1d]">Delivery Address</label>
+                            <button type="button" onclick="useMyLocation()" id="gps-btn" class="flex items-center gap-1 text-[11px] font-bold text-[#5da32e] hover:text-[#012d1d] transition-colors">
+                                <span class="material-symbols-outlined text-sm" id="gps-icon">my_location</span>
+                                <span id="gps-label">Use My Location</span>
+                            </button>
+                        </div>
+                        <textarea id="checkout-address" rows="2" class="w-full px-3 py-2.5 bg-white border border-[#e2e3db] rounded-xl text-sm focus:border-[#012d1d] focus:ring-2 focus:ring-[#012d1d]/10 outline-none transition-all resize-none" placeholder="Enter your full delivery address, or tap 'Use My Location' above..."></textarea>
+                        <p id="gps-status" class="hidden text-[11px] mt-1"></p>
+                        <input type="hidden" id="checkout-lat">
+                        <input type="hidden" id="checkout-lng">
+                    </div>
+                </div>
+
+                <div class="bg-[#012d1d]/5 rounded-xl p-4 border border-[#012d1d]/10">
+                    <div class="flex items-center gap-3 mb-3">
+                        <span class="material-symbols-outlined text-[#012d1d]">payments</span>
+                        <div>
+                            <h4 class="text-sm font-bold text-[#012d1d]">Paystack Secure Payment</h4>
+                            <p class="text-xs text-[#5d6b60]">Pay via M-Pesa, Card, or Bank Transfer</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <div class="flex-1 bg-white rounded-lg p-2 border border-[#e2e3db] flex items-center justify-center">
+                            <span class="text-xs font-bold text-[#012d1d]">M-Pesa</span>
+                        </div>
+                        <div class="flex-1 bg-white rounded-lg p-2 border border-[#e2e3db] flex items-center justify-center">
+                            <span class="text-xs font-bold text-[#012d1d]">Card</span>
+                        </div>
+                        <div class="flex-1 bg-white rounded-lg p-2 border border-[#e2e3db] flex items-center justify-center">
+                            <span class="text-xs font-bold text-[#012d1d]">Bank</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="processPayment()" id="pay-btn" class="w-full bg-[#8ed94f] text-[#012d1d] py-4 rounded-xl font-bold text-sm shadow-lg hover:bg-[#5da32e] hover:text-white transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined">lock</span>
+                    Pay KES <span id="pay-btn-amount">0.00</span> Now
+                </button>
+
+                <p class="text-[10px] text-center text-[#5d6b60]/60">
+                    By completing this purchase, you agree to our Terms of Service. Your payment is secured by Paystack.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MY ORDERS MODAL -->
+    <div id="orders-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeOrders()"></div>
+        <div class="pay-modal bg-white rounded-2xl w-full max-w-lg max-h-[85vh] overflow-y-auto shadow-2xl relative z-10">
+            <div class="sticky top-0 bg-white border-b border-[#e2e3db] p-5 flex items-center justify-between z-10">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-[#8ed94f]/20 rounded-xl flex items-center justify-center">
+                        <span class="material-symbols-outlined text-[#012d1d]">receipt_long</span>
+                    </div>
+                    <h3 class="font-bold text-[#012d1d] text-lg">My Orders</h3>
+                </div>
+                <button onclick="closeOrders()" class="w-10 h-10 rounded-xl hover:bg-[#edefe7] flex items-center justify-center transition-colors">
+                    <span class="material-symbols-outlined text-[#5d6b60]">close</span>
+                </button>
+            </div>
+            <div id="orders-list" class="p-5 space-y-3">
+                <div class="text-center py-10">
+                    <span class="material-symbols-outlined animate-spin text-3xl text-[#5d6b60]/50">progress_activity</span>
+                    <p class="text-sm text-[#5d6b60] mt-2">Loading your orders…</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ACCOUNT / CHANGE PASSWORD MODAL -->
+    <div id="account-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeAccount()"></div>
+        <div class="pay-modal bg-white rounded-2xl w-full max-w-md shadow-2xl relative z-10">
+            <div class="border-b border-[#e2e3db] p-5 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-[#8ed94f]/20 rounded-xl flex items-center justify-center">
+                        <span class="material-symbols-outlined text-[#012d1d]">account_circle</span>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-[#012d1d] text-lg">My Account</h3>
+                        <p class="text-xs text-[#5d6b60]" id="account-email">—</p>
+                    </div>
+                </div>
+                <button onclick="closeAccount()" class="w-10 h-10 rounded-xl hover:bg-[#edefe7] flex items-center justify-center transition-colors">
+                    <span class="material-symbols-outlined text-[#5d6b60]">close</span>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <h4 class="text-xs font-bold text-[#5d6b60] uppercase tracking-wider">Change Password</h4>
+                <div id="password-msg" class="hidden text-sm rounded-xl p-3"></div>
+                <div>
+                    <label class="block text-xs font-semibold text-[#012d1d] mb-1">Current Password</label>
+                    <input type="password" id="current-password" class="w-full px-3 py-2.5 bg-white border border-[#e2e3db] rounded-xl text-sm focus:border-[#012d1d] focus:ring-2 focus:ring-[#012d1d]/10 outline-none transition-all" placeholder="••••••••">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-[#012d1d] mb-1">New Password</label>
+                    <input type="password" id="new-password" class="w-full px-3 py-2.5 bg-white border border-[#e2e3db] rounded-xl text-sm focus:border-[#012d1d] focus:ring-2 focus:ring-[#012d1d]/10 outline-none transition-all" placeholder="At least 6 characters">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-[#012d1d] mb-1">Confirm New Password</label>
+                    <input type="password" id="confirm-password" class="w-full px-3 py-2.5 bg-white border border-[#e2e3db] rounded-xl text-sm focus:border-[#012d1d] focus:ring-2 focus:ring-[#012d1d]/10 outline-none transition-all" placeholder="Repeat new password">
+                </div>
+                <button onclick="changePassword()" id="change-password-btn" class="w-full bg-[#012d1d] text-white py-3 rounded-xl font-bold text-sm hover:bg-[#1b4332] transition-colors flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined text-sm">lock_reset</span> Update Password
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUCCESS MODAL -->
+    <div id="success-modal" class="fixed inset-0 z-[70] hidden items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+        <div class="pay-modal bg-white rounded-2xl w-full max-w-md p-8 text-center shadow-2xl relative z-10">
+            <div class="w-20 h-20 bg-[#8ed94f]/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span class="material-symbols-outlined text-4xl text-[#5da32e]">check_circle</span>
+            </div>
+            <h3 class="text-2xl font-bold text-[#012d1d] mb-2">Payment Successful!</h3>
+            <p class="text-sm text-[#5d6b60] mb-6">Your order has been confirmed and is being prepared for delivery. You'll receive a confirmation via WhatsApp shortly.</p>
+            <div class="bg-[#edefe7] rounded-xl p-4 mb-6 text-left">
+                <div class="flex justify-between text-xs mb-1">
+                    <span class="text-[#5d6b60]">Order Reference</span>
+                    <span class="font-mono font-bold text-[#012d1d]" id="success-ref">KAP-000000</span>
+                </div>
+                <div class="flex justify-between text-xs mb-1">
+                    <span class="text-[#5d6b60]">Invoice Number</span>
+                    <span class="font-mono font-bold text-[#012d1d]" id="success-invoice">INV-000000</span>
+                </div>
+                <div class="flex justify-between text-xs">
+                    <span class="text-[#5d6b60]">Amount Paid</span>
+                    <span class="font-mono font-bold text-[#012d1d]">KES <span id="success-amount">0.00</span></span>
+                </div>
+            </div>
+            <button onclick="downloadLastInvoice()" class="w-full border-2 border-[#012d1d] text-[#012d1d] py-3 rounded-xl font-bold text-sm hover:bg-[#012d1d]/5 transition-colors flex items-center justify-center gap-2 mb-3">
+                <span class="material-symbols-outlined" style="font-size:18px">receipt_long</span> Download Invoice (PDF)
+            </button>
+            <button onclick="closeSuccess()" class="w-full bg-[#012d1d] text-white py-3 rounded-xl font-bold text-sm hover:bg-[#1b4332] transition-colors">
+                Continue Shopping
+            </button>
+        </div>
+    </div>
+
+    <!-- MOBILE CART BAR -->
+    <div id="mobile-cart-bar" class="mobile-cart-bar hidden sm:!hidden bg-white border-t border-[#e2e3db] shadow-lg p-4">
+        <button onclick="toggleCart()" class="w-full bg-[#012d1d] text-white py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2">
+            <span class="material-symbols-outlined">shopping_basket</span>
+            View Basket (<span id="mobile-cart-count">0</span> items) — KES <span id="mobile-cart-total">0.00</span>
+        </button>
+    </div>
+
+    <!-- FLOATING ACTION BUTTONS -->
+    <div class="fixed bottom-24 sm:bottom-6 right-6 z-40 flex flex-col gap-3">
+        <a href="tel:+254712345678" class="w-12 h-12 bg-white text-[#012d1d] rounded-full border border-[#e2e3db] shadow-lg flex items-center justify-center hover:scale-110 active:scale-95 transition-transform">
+            <span class="material-symbols-outlined">call</span>
+        </a>
+        <a href="https://wa.me/254712345678?text=Hello%20Kapkabai%20Farm!" target="_blank" class="w-14 h-14 bg-green-600 text-white rounded-full shadow-lg flex items-center justify-center hover:scale-110 active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-2xl">chat</span>
+        </a>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast"></div>
+
+    <script src="js/shop.js"></script>
+</body>
+</html>

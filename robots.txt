@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+# Internal tools — not for public search results
+Disallow: /admin.html
+Disallow: /production.html
+Disallow: /password-reset.html
+
+Sitemap: https://kapkabai.vercel.app/sitemap.xml

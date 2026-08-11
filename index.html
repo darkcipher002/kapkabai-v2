@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kapkabai Farm — Fresh From Our Shamba To Your Table</title>
+<meta name="description" content="Kapkabai Farm is a family-run organic farm in Nandi County, Kenya. Premium dairy, free-range poultry, eggs and garden-fresh horticulture produce.">
+
+<!-- SEO -->
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://kapkabai.vercel.app/">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/assets/favicon-16x16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta name="theme-color" content="#012d1d">
+<link rel="manifest" href="/site.webmanifest">
+
+<!-- Open Graph / Facebook / WhatsApp link previews -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kapkabai Farm">
+<meta property="og:title" content="Kapkabai Farm — Fresh From Our Shamba To Your Table">
+<meta property="og:description" content="Kapkabai Farm is a family-run organic farm in Nandi County, Kenya. Premium dairy, free-range poultry, eggs and garden-fresh horticulture produce.">
+<meta property="og:url" content="https://kapkabai.vercel.app/">
+<meta property="og:image" content="https://kapkabai.vercel.app/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_KE">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kapkabai Farm — Fresh From Our Shamba To Your Table">
+<meta name="twitter:description" content="Kapkabai Farm is a family-run organic farm in Nandi County, Kenya. Premium dairy, free-range poultry, eggs and garden-fresh horticulture produce.">
+<meta name="twitter:image" content="https://kapkabai.vercel.app/assets/og-image.png">
+
+<!-- Google Analytics (GA4) — replace G-XXXXXXXXXX with your real Measurement ID from analytics.google.com -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-XXXXXXXXXX');
+</script>
+<!-- Vercel Web Analytics — works automatically once enabled in your Vercel project dashboard -->
+<script defer src="/_vercel/insights/script.js"></script>
+
+<!-- Structured Data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "Kapkabai Farm — Fresh From Our Shamba To Your Table",
+  "description": "Kapkabai Farm is a family-run organic farm in Nandi County, Kenya. Premium dairy, free-range poultry, eggs and garden-fresh horticulture produce.",
+  "url": "https://kapkabai.vercel.app/",
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "Kapkabai Farm",
+    "url": "https://kapkabai.vercel.app/"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  "@id": "https://kapkabai.vercel.app/#organization",
+  "name": "Kapkabai Farm",
+  "description": "Family-run organic farm producing premium dairy, free-range poultry, eggs and garden-fresh horticulture produce.",
+  "url": "https://kapkabai.vercel.app/",
+  "logo": "https://kapkabai.vercel.app/assets/android-chrome-512x512.png",
+  "image": "https://kapkabai.vercel.app/assets/og-image.png",
+  "address": {
+    "@type": "PostalAddress",
+    "addressLocality": "Moiben",
+    "addressRegion": "Uasin Gishu County",
+    "addressCountry": "KE"
+  },
+  "areaServed": "Uasin Gishu County, Kenya",
+  "priceRange": "$$"
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600;700;800;900&family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/index.css">
+</head>
+<body>
+
+<!-- ═══════════ HEADER ═══════════ -->
+<header class="site-header" id="siteHeader">
+  <a href="index.html" class="brand" aria-label="Kapkabai Farm home">
+    <span class="brand-mark"><span class="material-symbols-outlined">psychiatry</span></span>
+    <span>
+      <span class="brand-word">KAPKABAI <em>FARM</em></span>
+      <span class="brand-sub">Nandi County · Kenya</span>
+    </span>
+  </a>
+  <div class="header-actions">
+    <a href="join.html" class="btn-join-nav"><span class="material-symbols-outlined" style="font-size:18px">how_to_reg</span> Join the Farm</a>
+    <button class="menu-trigger" id="menuOpen" aria-label="Open menu">
+      Menu
+      <span class="menu-burger"><span></span><span></span><span></span></span>
+    </button>
+  </div>
+</header>
+
+<!-- ═══════════ MENU OVERLAY ═══════════ -->
+<nav class="menu-overlay" id="menuOverlay" aria-hidden="true">
+  <button class="menu-close" id="menuClose" aria-label="Close menu"><span class="material-symbols-outlined">close</span></button>
+  <div class="menu-links">
+    <a href="index.html" style="transition-delay:.08s"><span class="idx">01</span> Home <span class="arr material-symbols-outlined">arrow_outward</span></a>
+    <a href="index.html#about" style="transition-delay:.14s"><span class="idx">02</span> Our Farm <span class="arr material-symbols-outlined">arrow_outward</span></a>
+    <a href="index.html#enterprises" style="transition-delay:.20s"><span class="idx">03</span> Enterprises <span class="arr material-symbols-outlined">arrow_outward</span></a>
+    <a href="shop.html" style="transition-delay:.26s"><span class="idx">04</span> Farm Shop <span class="arr material-symbols-outlined">arrow_outward</span></a>
+    <a href="join.html" class="highlight" style="transition-delay:.32s"><span class="idx">05</span> Join the Farm <span class="arr material-symbols-outlined">arrow_outward</span></a>
+    <a href="index.html#contact" style="transition-delay:.38s"><span class="idx">06</span> Contact <span class="arr material-symbols-outlined">arrow_outward</span></a>
+  </div>
+  <div class="menu-foot">
+    <div><b>Visit</b>Kapkabai Village, Nandi County<br>Kenya, East Africa</div>
+    <div><b>Talk</b>+254 712 345 678<br>hello@kapkabaifarm.co.ke</div>
+    <div><b>Hours</b>Farm gate open Mon – Sat<br>7:00 AM – 6:00 PM EAT</div>
+  </div>
+</nav>
+
+<!-- ═══════════ HERO ═══════════ -->
+<section class="hero" id="home">
+  <video autoplay muted loop playsinline poster="assets/farm-hero-poster.jpg" aria-label="Aerial video of Kapkabai Farm fields">
+    <source src="assets/farm-hero.mp4" type="video/mp4">
+  </video>
+  <div class="hero-inner">
+    <div class="hero-kicker">We are</div>
+    <h1 class="hero-title"><span class="accent">K</span>APKABAI<span class="outline">FARM</span></h1>
+    <p class="hero-tagline">A family-run organic farm in the green highlands of Nandi — growing <b>premium dairy</b>, <b>free-range poultry</b> and <b>garden-fresh produce</b> for Kenyan tables since 2012.</p>
+    <div class="hero-ctas">
+      <a href="join.html" class="btn-lime">Join the Farm <span class="material-symbols-outlined" style="font-size:20px">arrow_forward</span></a>
+      <a href="shop.html" class="btn-ghost"><span class="material-symbols-outlined" style="font-size:20px">shopping_basket</span> Visit the Farm Shop</a>
+    </div>
+  </div>
+  <div class="hero-corner left">Est. 2012 — Kapkabai, Nandi County</div>
+  <div class="hero-corner right">
+    <a href="#" aria-label="Facebook">FACEBOOK</a>
+    <a href="#" aria-label="Instagram">INSTAGRAM</a>
+    <a href="#" aria-label="WhatsApp">WHATSAPP</a>
+  </div>
+  <div class="scroll-badge" id="scrollBadge" role="button" aria-label="Scroll down">
+    <svg viewBox="0 0 100 100">
+      <defs><path id="circlePath" d="M 50,50 m -38,0 a 38,38 0 1,1 76,0 a 38,38 0 1,1 -76,0"/></defs>
+      <text><textPath href="#circlePath">SCROLL DOWN · SCROLL DOWN ·</textPath></text>
+    </svg>
+    <span class="material-symbols-outlined">arrow_downward</span>
+  </div>
+</section>
+
+<!-- ═══════════ MARQUEE ═══════════ -->
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track" id="marqueeTrack">
+    <div class="marquee-item">
+      <span>Fresh Raw Milk</span><span class="material-symbols-outlined">eco</span>
+      <span>Free-Range Eggs</span><span class="material-symbols-outlined">eco</span>
+      <span>Organic Vegetables</span><span class="material-symbols-outlined">eco</span>
+      <span>Pasture-Raised Poultry</span><span class="material-symbols-outlined">eco</span>
+      <span>Farm-Gate Delivery</span><span class="material-symbols-outlined">eco</span>
+      <span>100% Natural Feed</span><span class="material-symbols-outlined">eco</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ STATEMENT ═══════════ -->
+<section class="statement" id="about">
+  <div class="statement-inner reveal">
+    <p>
+      We raise <img class="inline-img" src="assets/dairy.jpg" alt="Dairy cows grazing"> <b>healthy herds</b>,
+      grow <img class="inline-img" src="assets/horticulture.jpg" alt="Seedlings in the nursery"> <b>honest food</b>
+      and harvest <img class="inline-img" src="assets/poultry.jpg" alt="Free-range poultry and eggs"> <b>farm-fresh goodness</b>
+      that feeds families, builds our community and delivers <img class="inline-img" src="assets/market.jpg" alt="Fresh produce at the market"> <b>real flavour</b> to your table.
+    </p>
+  </div>
+</section>
+
+<!-- ═══════════ STATS ═══════════ -->
+<section class="stats">
+  <div class="stats-grid">
+    <div class="stat reveal"><div class="num"><span class="count" data-target="13">0</span>+</div><div class="lbl">Years of Farming</div></div>
+    <div class="stat reveal" style="transition-delay:.1s"><div class="num"><span class="count" data-target="600">0</span>+</div><div class="lbl">Families Served Weekly</div></div>
+    <div class="stat reveal" style="transition-delay:.2s"><div class="num"><span class="count" data-target="6">0</span></div><div class="lbl">Farm Enterprises</div></div>
+    <div class="stat reveal" style="transition-delay:.3s"><div class="num"><span class="count" data-target="100">0</span>%</div><div class="lbl">Organic &amp; Natural</div></div>
+  </div>
+</section>
+
+<!-- ═══════════ CULTURE ═══════════ -->
+<section class="section culture">
+  <div class="culture-head reveal">
+    <div class="section-label">Farm Life &amp; People</div>
+    <h2 class="section-title">We are <b>simple, hardworking, collaborative</b> and proud of every harvest.</h2>
+  </div>
+  <div class="culture-grid">
+    <div class="culture-img reveal"><img src="assets/culture.jpg" alt="Kapkabai Farm team working together in the field" loading="lazy"></div>
+    <div class="culture-copy reveal" style="transition-delay:.15s">
+      <p>Our culture grows from the soil up. Kapkabai Farm is a family of herders, growers and keepers who rise with the sun — a multidisciplinary crew empowered to think differently about food, land and livelihoods.</p>
+      <p>From the dairy parlour at dawn to the greenhouse rows at dusk, every pair of hands here carries one promise: food you can trust, from people you know.</p>
+      <div class="culture-values">
+        <span class="chip">Simplicity</span>
+        <span class="chip">Hard Work</span>
+        <span class="chip">Community</span>
+        <span class="chip">Sustainability</span>
+        <span class="chip">Integrity</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ ENTERPRISES ═══════════ -->
+<section class="section enterprises" id="enterprises">
+  <div class="ent-head reveal">
+    <div class="section-label">Our Enterprises</div>
+    <h2 class="section-title">A farm offer that touches <b>every corner of your table</b></h2>
+  </div>
+  <div class="ent-grid">
+    <article class="ent-card reveal">
+      <div class="ent-thumb"><img src="assets/dairy.jpg" alt="Dairy cattle grazing on pasture" loading="lazy"><span class="ent-tag">Dairy &amp; Livestock</span></div>
+      <div class="ent-body">
+        <h3>Dairy &amp; Livestock</h3>
+        <p>Pasture-raised Friesian herds giving rich, creamy raw milk daily — plus quality breeding stock and farmyard manure.</p>
+        <a class="ent-link" href="dairy.html">Order fresh milk <span class="material-symbols-outlined" style="font-size:18px">arrow_forward</span></a>
+      </div>
+    </article>
+    <article class="ent-card reveal" style="transition-delay:.1s">
+      <div class="ent-thumb"><img src="assets/poultry.jpg" alt="Free-range chickens and eggs" loading="lazy"><span class="ent-tag">Poultry &amp; Eggs</span></div>
+      <div class="ent-body">
+        <h3>Poultry &amp; Eggs</h3>
+        <p>Free-range kienyeji chickens and golden-yolk eggs, raised on natural feed with no boosters — the honest way.</p>
+        <a class="ent-link" href="poultry.html">Shop eggs &amp; chicken <span class="material-symbols-outlined" style="font-size:18px">arrow_forward</span></a>
+      </div>
+    </article>
+    <article class="ent-card reveal" style="transition-delay:.2s">
+      <div class="ent-thumb"><img src="assets/horticulture.jpg" alt="Young seedlings in the greenhouse nursery" loading="lazy"><span class="ent-tag">Horticulture</span></div>
+      <div class="ent-body">
+        <h3>Horticulture</h3>
+        <p>Greenhouse tomatoes, sukuma wiki, cabbages and herbs — grown organically and picked the same morning you buy.</p>
+        <a class="ent-link" href="horticulture.html">Browse vegetables <span class="material-symbols-outlined" style="font-size:18px">arrow_forward</span></a>
+      </div>
+    </article>
+    <article class="ent-card reveal" style="transition-delay:.3s">
+      <div class="ent-thumb"><img src="assets/market.jpg" alt="Colourful fresh produce display" loading="lazy"><span class="ent-tag">Farm Market</span></div>
+      <div class="ent-body">
+        <h3>Farm Market</h3>
+        <p>One basket, everything fresh — order online and we deliver farm-gate produce straight to your doorstep.</p>
+        <a class="ent-link" href="shop.html">Enter the market <span class="material-symbols-outlined" style="font-size:18px">arrow_forward</span></a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!--  CTA BAND  -->
+<section class="cta-band">
+  <h2 class="reveal">Ready to become part of the <b>Kapkabai family?</b></h2>
+  <p class="reveal" style="transition-delay:.1s">Join as a customer, a partner farmer or a farmhand — fill in one short form and step into a fresher way of living.</p>
+  <a href="join.html" class="btn-lime reveal" style="transition-delay:.2s">Join the Farm Today <span class="material-symbols-outlined" style="font-size:20px">how_to_reg</span></a>
+</section>
+
+<!--FOOTER-->
+<footer class="site-footer" id="contact">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="brand-mark"><span class="material-symbols-outlined">psychiatry</span></span>
+        <span><span class="brand-word">KAPKABAI <em style="color:var(--lime)">FARM</em></span></span>
+      </a>
+      <p>Rooted in Kapkabai village, growing for Kenya. Premium organic produce from our shamba, delivered with a smile.</p>
+      <div class="footer-socials">
+        <a href="#" aria-label="Facebook"><span class="material-symbols-outlined" style="font-size:20px">share</span></a>
+        <a href="#" aria-label="Instagram"><span class="material-symbols-outlined" style="font-size:20px">photo_camera</span></a>
+        <a href="https://wa.me/254712345678" aria-label="WhatsApp"><span class="material-symbols-outlined" style="font-size:20px">chat</span></a>
+      </div>
+    </div>
+    <div class="footer-col">
+      <h4>Explore</h4>
+      <a href="index.html">Home</a>
+      <a href="index.html#about">Our Farm</a>
+      <a href="index.html#enterprises">Enterprises</a>
+      <a href="shop.html">Farm Shop</a>
+      <a href="join.html">Join the Farm</a>
+    </div>
+    <div class="footer-col">
+      <h4>Enterprises</h4>
+      <a href="dairy.html">Dairy &amp; Livestock</a>
+      <a href="poultry.html">Poultry &amp; Eggs</a>
+      <a href="horticulture.html">Horticulture</a>
+      <a href="shop.html">Farm Market</a>
+    </div>
+    <div class="footer-col">
+      <h4>Contact</h4>
+      <span>Kapkabai Village, Nandi County, Kenya</span>
+      <a href="tel:+254712345678">+254 712 345 678</a>
+      <a href="mailto:hello@kapkabaifarm.co.ke">hello@kapkabaifarm.co.ke</a>
+      <span>Farm gate: Mon – Sat, 7AM – 6PM</span>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 Kapkabai Farm. All rights reserved.</span>
+    <span>Grown with <span class="material-symbols-outlined" style="font-size:15px;color:var(--lime)">eco</span> in Nandi County</span>
+  </div>
+</footer>
+
+<script src="js/index.js"></script>
+</body>
+</html>

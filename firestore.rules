@@ -1,0 +1,148 @@
+rules_version = '2';
+
+// ============================================================================
+// KAPKABAI FARM — FIRESTORE SECURITY RULES
+// ============================================================================
+// HOW TO INSTALL:
+//   1. Go to Firebase Console → your project (smartcampus-dbit) → Firestore
+//      Database → Rules tab.
+//   2. Replace everything in the editor with the contents of this file.
+//   3. Click "Publish".
+//
+// These rules are what actually protects your data. The login screen in
+// admin.html only controls who can SEE the dashboard UI — anyone who knows
+// your Firebase project config could otherwise write directly to the database
+// with a browser console unless these rules are in place. Publish this file
+// before you consider the dashboard "launched".
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Is the requester signed in?
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Is the requester an approved admin? (checked against the whitelist doc
+    // you create yourself in Firebase Console — see admin.html comments)
+    function isAdmin() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Is the requester the owner of this member profile?
+    function isOwner(memberId) {
+      return signedIn() && request.auth.uid == memberId;
+    }
+
+    // ── Admin whitelist ──
+    // Nobody can read someone else's admin doc, and NOBODY can write to this
+    // collection from the client at all. Add/remove admins only from the
+    // Firebase Console (Firestore Data tab), never from app code.
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // ── Members (customer / farm worker / partner join requests + profiles) ──
+    // - Anyone signed in can create their OWN profile document at signup.
+    // - A member can read/update their own profile (e.g. future "edit my
+    //   details" feature) but can NEVER set their own status/disabled fields.
+    // - Admins can read, approve, edit, disable, or delete any member.
+    match /members/{memberId} {
+      allow create: if isAdmin() ||
+                    (isOwner(memberId)
+                      && request.resource.data.status == 'pending'
+                      && request.resource.data.disabled == false);
+      allow read: if isOwner(memberId) || isAdmin();
+      allow update: if isAdmin() ||
+                    (isOwner(memberId)
+                      && request.resource.data.status == resource.data.status
+                      && request.resource.data.disabled == resource.data.disabled
+                      && request.resource.data.role == resource.data.role);
+      allow delete: if isAdmin();
+    }
+
+    // ── Legacy "users" collection (username/password credentials issued on
+    //    approval). Locked to admin-only; nothing in the public app reads or
+    //    writes this collection directly.
+    match /users/{userId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Is the requester an approved, non-disabled Farm Worker / Partner Farmer?
+    function isApprovedEmployee() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/members/$(request.auth.uid)).data.status == 'approved' &&
+        get(/databases/$(database)/documents/members/$(request.auth.uid)).data.disabled == false &&
+        get(/databases/$(database)/documents/members/$(request.auth.uid)).data.role in ['Farm Worker', 'Partner Farmer'];
+    }
+
+    // ── Enterprises / Production / Inventory / Labour / Farm metrics ──
+    // Internal farm operations data — admin dashboard only, never public.
+    match /enterprises/{id} {
+      allow read: if isAdmin() || isApprovedEmployee();
+      allow write: if isAdmin();
+    }
+    match /production_logs/{id} {
+      // Approved farm workers can log their own entries (their identity is
+      // verified via their own Firebase Auth session, not a free-typed name)
+      // and read the log for context, but only admins can edit/delete.
+      allow create: if isAdmin() ||
+                    (isApprovedEmployee() && request.resource.data.loggedByUid == request.auth.uid);
+      allow read: if isAdmin() || isApprovedEmployee();
+      allow update, delete: if isAdmin();
+    }
+    match /inventory_items/{id} {
+      allow read, write: if isAdmin();
+    }
+    match /labour_logs/{id} {
+      allow read, write: if isAdmin();
+    }
+    match /farm_blocks/{id} {
+      // Admins manage the list; approved employees only need to read it to
+      // populate the block/area dropdown in the production-logging app.
+      allow read: if isAdmin() || isApprovedEmployee();
+      allow write: if isAdmin();
+    }
+    match /farm_metrics/{id} {
+      allow read: if true;   // shown on public site/dashboard widgets
+      allow write: if isAdmin();
+    }
+    // ── Cost Entries (structured input costs: seeds, fertiliser, fuel, water, etc.) ──
+    // Feeds the automatic per-enterprise unit-cost and P&L calculations in
+    // admin.html. Admin-only, same as the enterprises they belong to.
+    match /cost_entries/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    // ── Products (storefront catalog) ──
+    // Public can read (so the shop works for anonymous browsers). Admins can
+    // create/edit/delete listings in full. Signed-in buyers are additionally
+    // allowed to DECREASE stockQuantity only (and only downward, never up) —
+    // this is what lets checkout atomically deduct stock without needing a
+    // backend function, while still preventing a buyer from touching price,
+    // description, or inflating their own stock.
+    match /products/{productId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() ||
+                    (signedIn()
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stockQuantity','soldCount'])
+                      && request.resource.data.stockQuantity <= resource.data.stockQuantity);
+    }
+
+    // ── Orders ──
+    // A signed-in buyer can create an order for THEMSELVES only, and can
+    // read only their own orders. Only admins can update status
+    // (dispatch) or read the full order book.
+    match /orders/{orderId} {
+      allow create: if signedIn() && request.resource.data.buyerUid == request.auth.uid;
+      allow read: if isAdmin() || (signedIn() && resource.data.buyerUid == request.auth.uid);
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+  }
+}

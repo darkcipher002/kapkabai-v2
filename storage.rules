@@ -1,0 +1,38 @@
+rules_version = '2';
+
+// ============================================================================
+// KAPKABAI FARM — FIREBASE STORAGE SECURITY RULES
+// ============================================================================
+// HOW TO INSTALL:
+//   1. Firebase Console → your project (smartcampus-dbit) → Storage → Rules tab.
+//   2. Replace everything in the editor with the contents of this file.
+//   3. Click "Publish".
+//
+// This protects the product photos uploaded from admin.html's drag-and-drop
+// uploader. Without this, by default Storage denies everything — so this must
+// be published for photo uploads to work at all.
+// ============================================================================
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAdmin() {
+      return request.auth != null &&
+        firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid));
+    }
+
+    // Product photos: publicly viewable (so the storefront can show them to
+    // anonymous shoppers), but only admins can upload/replace/delete them.
+    match /products/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin()
+                   && request.resource.size < 5 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+    }
+
+    // Everything else is denied by default.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kapkabai Farm • Decision Support System</title>
+<!-- SEO: internal tool — intentionally not indexed -->
+<meta name="robots" content="noindex, nofollow, noarchive">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/assets/favicon-16x16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta name="theme-color" content="#012d1d">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="js/admin-tailwind-config.js"></script>
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="text-[#1a1c18] antialiased">
+
+<!-- ADMIN LOGIN GATE -->
+<div id="admin-login-gate" class="min-h-screen flex items-center justify-center bg-primary px-4">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 md:p-8">
+        <div class="flex items-center gap-x-3 mb-6">
+            <div class="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+                <span class="material-symbols-outlined text-white" style="font-size:22px">agriculture</span>
+            </div>
+            <div>
+                <div class="font-bold text-xl tracking-tighter text-primary">Kapkabai</div>
+                <div class="text-[10px] font-mono text-muted -mt-1 tracking-widest uppercase">Admin Access Only</div>
+            </div>
+        </div>
+        <div id="gate-loading" class="text-center py-10">
+            <span class="material-symbols-outlined animate-spin text-primary" style="font-size:28px">progress_activity</span>
+            <p class="text-xs text-muted mt-2">Checking session…</p>
+        </div>
+        <form id="gate-login-form" class="hidden space-y-3" onsubmit="return false;">
+            <p class="text-xs text-muted -mt-2 mb-3">This dashboard is restricted to authorized Kapkabai Farm administrators. Sign in with your admin credentials below.</p>
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Admin Email</label>
+                <input type="email" id="gate-email" class="form-input" placeholder="admin@kapkabai.farm" autocomplete="username">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Password</label>
+                <input type="password" id="gate-password" class="form-input" placeholder="••••••••" autocomplete="current-password">
+            </div>
+            <div id="gate-error" class="hidden text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl p-2.5"></div>
+            <button onclick="attemptAdminLogin()" id="gate-login-btn" type="button" class="w-full bg-primary text-white py-3 rounded-xl font-bold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2 mt-2">
+                <span class="material-symbols-outlined" style="font-size:17px">lock_open</span> Sign In to Dashboard
+            </button>
+            <p class="text-[10px] text-center text-muted pt-2">Admin accounts are created directly in Firebase Authentication — there is no public sign-up for this dashboard.</p>
+        </form>
+        <div id="gate-denied" class="hidden text-center py-8">
+            <span id="gate-denied-icon" class="material-symbols-outlined text-red-500" style="font-size:36px">gpp_maybe</span>
+            <p id="gate-denied-title" class="text-sm font-bold text-red-700 mt-2">Access Denied</p>
+            <p id="gate-denied-desc" class="text-xs text-muted mt-1">This account is signed in but is not on the authorized admin list.</p>
+            <button id="gate-denied-btn" onclick="gateSignOut()" class="mt-4 text-xs font-bold text-primary hover:underline">Sign out and try another account</button>
+        </div>
+    </div>
+</div>
+
+<div id="admin-workspace" class="hidden min-h-screen flex flex-col">
+
+<!-- TOP NAV -->
+<nav class="bg-white border-b border-[#e2e3db] sticky top-0 z-50 shadow-sm">
+    <div class="max-w-screen-2xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-x-3">
+            <div class="w-9 h-9 bg-primary rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+                <span class="material-symbols-outlined text-white" style="font-size:20px">agriculture</span>
+            </div>
+            <div>
+                <span class="font-bold text-xl tracking-tighter text-primary">Kapkabai</span>
+                <span class="text-[10px] font-mono text-muted block -mt-1 tracking-widest uppercase">DSS v2.0</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-x-3">
+            <div class="relative">
+                <button onclick="toggleNotificationPanel()" class="w-9 h-9 rounded-full bg-surface hover:bg-gray-100 flex items-center justify-center relative transition-colors" title="Notifications">
+                    <span class="material-symbols-outlined text-primary" style="font-size:20px">notifications</span>
+                    <span id="notif-badge" class="hidden absolute -top-1 -right-1 bg-danger text-white text-[10px] font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">0</span>
+                </button>
+                <div id="notif-panel" class="hidden absolute right-0 top-11 w-80 bg-white rounded-2xl shadow-2xl border border-[#e2e3db] z-50 max-h-96 overflow-y-auto">
+                    <div class="p-3 border-b font-bold text-sm text-primary">Notifications</div>
+                    <div id="notif-panel-list" class="p-2 space-y-1"></div>
+                </div>
+            </div>
+            <div class="text-right hidden sm:block">
+                <div id="user-display-name" class="font-semibold text-sm text-primary">Farm Administrator</div>
+                <div class="text-xs text-muted font-mono">Farm Operations Manager</div>
+            </div>
+            <div class="w-8 h-8 rounded-full bg-primary/10 hidden sm:flex items-center justify-center">
+                <span class="material-symbols-outlined text-primary" style="font-size:18px">person</span>
+            </div>
+            <button onclick="terminateAdminSession()" class="px-3 py-2 md:px-4 border border-red-200 rounded-xl text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 flex items-center gap-1.5 transition-colors">
+                <span class="material-symbols-outlined" style="font-size:15px">logout</span>
+                <span class="hidden sm:inline">Sign Out</span>
+            </button>
+        </div>
+    </div>
+</nav>
+
+<!-- LAYOUT -->
+<div class="max-w-screen-2xl w-full mx-auto flex flex-1">
+
+<!-- SIDEBAR -->
+<aside class="w-64 border-r border-[#e2e3db] bg-white p-4 hidden lg:flex flex-col sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
+    <div class="flex-1 space-y-1">
+        <div class="text-[10px] font-bold text-muted tracking-widest uppercase mb-4 px-3">Decision Support</div>
+        <div onclick="switchPanelSection('dashboard')" id="tab-dashboard" class="nav-item active flex items-center gap-x-3 px-4 py-3 text-sm font-semibold text-primary">
+            <span class="material-symbols-outlined nav-icon text-primary" style="font-size:20px">dashboard</span> Executive Dashboard
+        </div>
+        <div onclick="switchPanelSection('members')" id="tab-members" class="nav-item flex items-center gap-x-3 px-4 py-3 text-sm font-semibold text-primary">
+            <span class="material-symbols-outlined nav-icon text-primary" style="font-size:20px">how_to_reg</span> Members
+            <span id="members-pending-badge" class="hidden ml-auto bg-danger text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+        </div>
+        <div onclick="switchPanelSection('employees')" id="tab-employees" class="nav-item flex items-center gap-x-3 px-4 py-3 text-sm font-semibold text-primary">
+            <span class="material-symbols-outlined nav-icon text-primary" style="font-size:20px">badge</span> Employees
+        </div>
+        <div onclick="switchPanelSection('profitability')" id="tab-profitability" class="nav-item flex items-center gap-x-3 px-4 py-3 text-sm font-semibold text-primary">
+            <span class="material-symbols-outlined nav-icon text-primary" style="font-size:20px">account_balance</span> P&amp;L Analysis
+        </div>
+        <div onclick="switchPanelSection('pricing')" id="tab-pricing" class="nav-item flex items-center gap-x-3 px-4 py-3 text-sm font-semibold text-primary">
+            <span class="material-symbols-outlined nav-icon text-primary" style="font-size:20px">calculate</span> Break-Even Pricing
+        </div>
+        <div onclick="switchPanelSection('production')" id="tab-production" class="nav-item flex items-center gap-x-3 px-4 py-3 text-sm font-semibold text-primary">
+            <span class="material-symbols-outlined nav-icon text-primary" style="font-size:20px">analytics</span> Production Logs
+        </div>
+        <div onclick="switchPanelSection('inventory')" id="tab-inventory" class="nav-item flex items-center gap-x-3 px-4 py-3 text-sm font-semibold text-primary">
+            <span class="material-symbols-outlined nav-icon text-primary" style="font-size:20px">inventory_2</span> Supply Inventory
+        </div>
+        <div onclick="switchPanelSection('labour')" id="tab-labour" class="nav-item flex items-center gap-x-3 px-4 py-3 text-sm font-semibold text-primary">
+            <span class="material-symbols-outlined nav-icon text-primary" style="font-size:20px">groups</span> Field Labour
+        </div>
+        <div onclick="switchPanelSection('sales')" id="tab-sales" class="nav-item flex items-center gap-x-3 px-4 py-3 text-sm font-semibold text-primary">
+            <span class="material-symbols-outlined nav-icon text-primary" style="font-size:20px">point_of_sale</span> Orders &amp; Invoices
+        </div>
+        <div onclick="switchPanelSection('ecommerce')" id="tab-ecommerce" class="nav-item flex items-center gap-x-3 px-4 py-3 text-sm font-semibold text-primary">
+            <span class="material-symbols-outlined nav-icon text-primary" style="font-size:20px">storefront</span> E-commerce Manager
+        </div>
+    </div>
+    <div class="sidebar-sep"></div>
+    <div class="space-y-2">
+        <div class="text-[10px] font-bold text-muted tracking-widest uppercase mb-2 px-1">Quick Actions</div>
+        <button onclick="toggleMetricsOverlay(true)" class="w-full bg-primary text-white py-2.5 rounded-xl text-xs font-bold shadow-md hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
+            <span class="material-symbols-outlined" style="font-size:15px">edit</span> Update Farm Metrics
+        </button>
+        <button onclick="exportFarmReport()" class="w-full border border-gray-200 text-gray-700 py-2.5 rounded-xl text-xs font-bold hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+            <span class="material-symbols-outlined" style="font-size:15px">download</span> Export Report CSV
+        </button>
+        <button onclick="exportFarmReportPDF()" class="w-full border border-gray-200 text-gray-700 py-2.5 rounded-xl text-xs font-bold hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+            <span class="material-symbols-outlined" style="font-size:15px">picture_as_pdf</span> Download Report PDF
+        </button>
+    </div>
+    <div id="sidebar-alerts" class="hidden mt-4">
+        <div class="sidebar-sep"></div>
+        <div class="text-[10px] font-bold text-red-600 tracking-widest uppercase mb-2 px-1 flex items-center gap-1">
+            <span class="material-symbols-outlined alert-pulse" style="font-size:14px">warning</span> Critical Alerts
+        </div>
+        <div id="sidebar-alert-list" class="space-y-1.5"></div>
+    </div>
+</aside>
+
+<!-- MOBILE BOTTOM NAV -->
+<div class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-[#e2e3db] z-50 px-1 py-2 flex justify-around">
+    <button onclick="switchPanelSection('dashboard')" id="mob-tab-dashboard" class="mobile-nav-btn flex flex-col items-center p-1.5 min-w-[3.5rem]">
+        <span class="material-symbols-outlined" style="font-size:22px;color:#012d1d">dashboard</span>
+        <span class="text-[9px] mt-0.5 font-medium" style="color:#012d1d">Home</span>
+        <div class="nav-dot" style="opacity:1"></div>
+    </button>
+    <button onclick="switchPanelSection('profitability')" id="mob-tab-profitability" class="mobile-nav-btn flex flex-col items-center p-1.5 min-w-[3.5rem]">
+        <span class="material-symbols-outlined text-gray-400" style="font-size:22px">account_balance</span>
+        <span class="text-[9px] mt-0.5 text-gray-400 font-medium">P&amp;L</span>
+        <div class="nav-dot"></div>
+    </button>
+    <button onclick="switchPanelSection('inventory')" id="mob-tab-inventory" class="mobile-nav-btn flex flex-col items-center p-1.5 min-w-[3.5rem]">
+        <span class="material-symbols-outlined text-gray-400" style="font-size:22px">inventory_2</span>
+        <span class="text-[9px] mt-0.5 text-gray-400 font-medium">Stock</span>
+        <div class="nav-dot"></div>
+    </button>
+    <button onclick="switchPanelSection('sales')" id="mob-tab-sales" class="mobile-nav-btn flex flex-col items-center p-1.5 min-w-[3.5rem]">
+        <span class="material-symbols-outlined text-gray-400" style="font-size:22px">receipt_long</span>
+        <span class="text-[9px] mt-0.5 text-gray-400 font-medium">Orders</span>
+        <div class="nav-dot"></div>
+    </button>
+    <button onclick="toggleMobileMenu()" class="mobile-nav-btn flex flex-col items-center p-1.5 min-w-[3.5rem]">
+        <span class="material-symbols-outlined text-gray-400" style="font-size:22px">menu</span>
+        <span class="text-[9px] mt-0.5 text-gray-400 font-medium">More</span>
+        <div class="nav-dot"></div>
+    </button>
+</div>
+
+<!-- MOBILE DRAWER -->
+<div id="mobile-drawer" class="hidden">
+    <div class="drawer-bg" onclick="closeMobileMenu()"></div>
+    <div class="drawer-panel">
+        <div class="text-[10px] font-bold text-muted tracking-widest uppercase mb-2 px-2">All Modules</div>
+        <div class="drawer-item" onclick="switchPanelSection('members');closeMobileMenu()">
+            <span class="material-symbols-outlined text-primary" style="font-size:20px">how_to_reg</span> Members
+            <span id="members-pending-badge-mobile" class="hidden ml-auto bg-danger text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+        </div>
+        <div class="drawer-item" onclick="switchPanelSection('employees');closeMobileMenu()">
+            <span class="material-symbols-outlined text-primary" style="font-size:20px">badge</span> Employees
+        </div>
+        <div class="drawer-item" onclick="switchPanelSection('pricing');closeMobileMenu()">
+            <span class="material-symbols-outlined text-primary" style="font-size:20px">calculate</span> Break-Even Pricing
+        </div>
+        <div class="drawer-item" onclick="switchPanelSection('production');closeMobileMenu()">
+            <span class="material-symbols-outlined text-primary" style="font-size:20px">analytics</span> Production Logs
+        </div>
+        <div class="drawer-item" onclick="switchPanelSection('labour');closeMobileMenu()">
+            <span class="material-symbols-outlined text-primary" style="font-size:20px">groups</span> Field Labour
+        </div>
+        <div class="drawer-item" onclick="switchPanelSection('ecommerce');closeMobileMenu()">
+            <span class="material-symbols-outlined text-primary" style="font-size:20px">storefront</span> E-commerce Manager
+        </div>
+        <div class="sidebar-sep"></div>
+        <div class="drawer-item" onclick="toggleMetricsOverlay(true);closeMobileMenu()">
+            <span class="material-symbols-outlined text-primary" style="font-size:20px">edit</span> Update Farm Metrics
+        </div>
+        <div class="drawer-item" onclick="exportFarmReport();closeMobileMenu()">
+            <span class="material-symbols-outlined text-primary" style="font-size:20px">download</span> Export Report CSV
+        </div>
+        <div class="drawer-item" onclick="exportFarmReportPDF();closeMobileMenu()">
+            <span class="material-symbols-outlined text-primary" style="font-size:20px">picture_as_pdf</span> Download Report PDF
+        </div>
+    </div>
+</div>
+
+<!-- MAIN -->
+<main class="flex-1 p-4 md:p-8 pb-28 lg:pb-8 min-w-0">
+
+<!-- DASHBOARD -->
+<div id="panel-dashboard" class="section active space-y-6">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+        <div>
+            <h2 class="text-2xl md:text-3xl font-bold tracking-tight text-primary">Executive Command Center</h2>
+            <p class="text-xs text-muted mt-1">Real-time decision support for Kapkabai Horticultural Farm</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs font-mono text-muted bg-white px-3 py-2 rounded-lg border border-[#e2e3db] self-start">
+            <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse flex-shrink-0"></span> Live Firebase Sync
+        </div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <button onclick="openFormModal('production')" class="bg-primary text-white px-3.5 py-2 rounded-xl font-bold text-xs shadow-sm hover:opacity-90 transition-opacity flex items-center gap-1.5"><span class="material-symbols-outlined" style="font-size:15px">add</span> Log Daily Output</button>
+        <button onclick="switchPanelSection('sales')" class="bg-white border border-[#e2e3db] text-primary px-3.5 py-2 rounded-xl font-bold text-xs hover:bg-gray-50 transition-colors flex items-center gap-1.5"><span class="material-symbols-outlined" style="font-size:15px">point_of_sale</span> View Orders</button>
+        <button onclick="openFormModal('labour')" class="bg-white border border-[#e2e3db] text-primary px-3.5 py-2 rounded-xl font-bold text-xs hover:bg-gray-50 transition-colors flex items-center gap-1.5"><span class="material-symbols-outlined" style="font-size:15px">groups</span> Log Labour Entry</button>
+        <button onclick="openFormModal('inventory')" class="bg-white border border-[#e2e3db] text-primary px-3.5 py-2 rounded-xl font-bold text-xs hover:bg-gray-50 transition-colors flex items-center gap-1.5"><span class="material-symbols-outlined" style="font-size:15px">inventory_2</span> Register Supply Item</button>
+    </div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
+        <div class="metric-card bg-white p-4 md:p-5 rounded-2xl border border-[#e2e3db] shadow-sm relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-16 h-16 bg-blue-50 rounded-bl-full -mr-3 -mt-3"></div>
+            <div class="text-muted text-[10px] uppercase font-bold tracking-wider">Daily Milk Output</div>
+            <div class="text-2xl md:text-3xl font-bold font-mono text-primary mt-2"><span id="metric-milk">0</span> <span class="text-sm text-muted font-sans">L</span></div>
+            <div class="text-xs text-green-600 mt-1 font-medium flex items-center gap-1">
+                <span class="material-symbols-outlined" style="font-size:14px">trending_up</span> Updated live
+            </div>
+        </div>
+        <div class="metric-card bg-white p-4 md:p-5 rounded-2xl border border-[#e2e3db] shadow-sm relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-16 h-16 bg-amber-50 rounded-bl-full -mr-3 -mt-3"></div>
+            <div class="text-muted text-[10px] uppercase font-bold tracking-wider">Harvest Progress</div>
+            <div class="text-2xl md:text-3xl font-bold font-mono text-primary mt-2"><span id="metric-harvest">0</span><span class="text-sm text-muted font-sans">%</span></div>
+            <div class="w-full bg-gray-100 rounded-full h-1.5 mt-2">
+                <div id="harvest-progress-bar" class="bg-amber-500 h-1.5 rounded-full transition-all duration-700" style="width:0%"></div>
+            </div>
+        </div>
+        <div class="metric-card bg-white p-4 md:p-5 rounded-2xl border border-[#e2e3db] shadow-sm relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-16 h-16 bg-purple-50 rounded-bl-full -mr-3 -mt-3"></div>
+            <div class="text-muted text-[10px] uppercase font-bold tracking-wider">Active Workforce</div>
+            <div class="text-2xl md:text-3xl font-bold font-mono text-primary mt-2"><span id="metric-staff">0</span></div>
+            <div class="text-xs text-muted mt-1">Labour entries logged</div>
+        </div>
+        <div class="metric-card bg-white p-4 md:p-5 rounded-2xl border border-[#e2e3db] shadow-sm relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-16 h-16 bg-emerald-50 rounded-bl-full -mr-3 -mt-3"></div>
+            <div class="text-muted text-[10px] uppercase font-bold tracking-wider">Total Revenue</div>
+            <div class="text-xl md:text-2xl font-bold font-mono text-emerald-700 mt-2">KES <span id="metric-revenue">0</span></div>
+            <div class="text-xs text-emerald-600 mt-1 font-medium flex items-center gap-1">
+                <span class="material-symbols-outlined" style="font-size:14px">payments</span>
+                <span id="profit-margin">From all orders</span>
+            </div>
+        </div>
+    </div>
+    <div class="bg-white border rounded-2xl p-4 md:p-6 border-[#e2e3db]">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="font-bold text-lg text-primary">Enterprise Performance Snapshot</h3>
+            <button onclick="switchPanelSection('profitability')" class="text-xs font-bold text-primary hover:underline flex items-center gap-1">
+                Full P&amp;L <span class="material-symbols-outlined" style="font-size:14px">arrow_forward</span>
+            </button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="enterprise-snapshot">
+            <div class="skel h-24 rounded-xl"></div>
+            <div class="skel h-24 rounded-xl"></div>
+            <div class="skel h-24 rounded-xl"></div>
+        </div>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white border rounded-2xl p-4 md:p-6 border-[#e2e3db]">
+            <h3 class="font-bold text-sm mb-4 text-primary flex items-center gap-2">
+                <span class="material-symbols-outlined text-muted" style="font-size:18px">donut_large</span> Cost Structure by Enterprise
+            </h3>
+            <div class="chart-wrap" style="height:220px"><canvas id="costChart"></canvas></div>
+        </div>
+        <div class="bg-white border rounded-2xl p-4 md:p-6 border-[#e2e3db]">
+            <h3 class="font-bold text-sm mb-4 text-primary flex items-center gap-2">
+                <span class="material-symbols-outlined text-muted" style="font-size:18px">trending_up</span> Revenue vs Cost Overview
+            </h3>
+            <div class="chart-wrap" style="height:220px"><canvas id="trendChart"></canvas></div>
+        </div>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 bg-white border rounded-2xl p-4 md:p-6 border-[#e2e3db]">
+            <h3 class="font-bold text-sm mb-4 text-primary">Recent Production Logs</h3>
+            <div class="mobile-table-container">
+                <table class="w-full text-left border-collapse text-sm mobile-table">
+                    <thead><tr class="border-b text-muted bg-surface">
+                        <th class="p-3 text-xs uppercase font-bold">Date</th>
+                        <th class="p-3 text-xs uppercase font-bold">Commodity</th>
+                        <th class="p-3 text-xs uppercase font-bold">Volume</th>
+                        <th class="p-3 text-xs uppercase font-bold">Block</th>
+                    </tr></thead>
+                    <tbody id="dashboard-production-rows" class="mobile-card-view"></tbody>
+                </table>
+            </div>
+            <div id="dash-prod-empty" class="hidden text-center text-sm text-muted py-8 flex flex-col items-center gap-2">
+                <span class="material-symbols-outlined text-gray-300" style="font-size:36px">analytics</span> No production logs yet
+            </div>
+        </div>
+        <div class="bg-white border rounded-2xl p-4 md:p-6 border-[#e2e3db]">
+            <h3 class="font-bold text-sm mb-4 text-primary flex items-center gap-2">
+                <span class="material-symbols-outlined text-warning" style="font-size:18px">notifications_active</span> Active Alerts
+            </h3>
+            <div id="farm-weather" class="mb-3 p-3 bg-blue-50 border border-blue-100 rounded-xl text-xs text-blue-900 flex items-center gap-2">
+                <span class="material-symbols-outlined text-blue-500" style="font-size:18px">partly_cloudy_day</span>
+                <span id="farm-weather-text">Loading Eldoret weather…</span>
+            </div>
+            <div id="dashboard-alerts" class="space-y-2">
+                <div class="text-sm text-muted text-center py-6 flex flex-col items-center gap-2">
+                    <span class="material-symbols-outlined text-green-400" style="font-size:32px">check_circle</span> All systems normal
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MEMBERS -->
+<div id="panel-members" class="section space-y-6">
+    <div class="flex items-center justify-between flex-wrap gap-2">
+        <div>
+            <h2 class="text-2xl font-bold text-primary">Members</h2>
+            <p class="text-xs text-muted mt-1">Customer join requests from the public site. Approve them here, or disable/edit an existing account any time.</p>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="exportTablePDF('members')" class="border border-gray-200 text-gray-700 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-gray-50 transition-colors flex items-center gap-1.5">
+                <span class="material-symbols-outlined" style="font-size:14px">picture_as_pdf</span> PDF
+            </button>
+            <button onclick="setMembersTab('pending')" id="members-tab-pending" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors bg-primary text-white">Pending Requests</button>
+            <button onclick="setMembersTab('approved')" id="members-tab-approved" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors border border-gray-200 text-gray-600">Approved Members</button>
+        </div>
+    </div>
+
+    <!-- Pending -->
+    <div id="members-view-pending" class="bg-white border rounded-2xl p-4 md:p-6 border-[#e2e3db]">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="font-bold text-primary">Join Requests Awaiting Review</h3>
+            <span id="pending-count" class="text-xs font-mono text-muted bg-gray-100 px-2 py-1 rounded-lg">0 pending</span>
+        </div>
+        <div class="mobile-table-container">
+            <table class="w-full text-left text-sm mobile-table">
+                <thead class="bg-surface border-b text-muted">
+                    <tr>
+                        <th class="p-3 font-bold text-xs uppercase">Name</th>
+                        <th class="p-3 font-bold text-xs uppercase">Contact</th>
+                        <th class="p-3 font-bold text-xs uppercase">Role</th>
+                        <th class="p-3 font-bold text-xs uppercase">Location</th>
+                        <th class="p-3 font-bold text-xs uppercase">Requested</th>
+                        <th class="p-3 font-bold text-xs uppercase">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="table-pending-body" class="mobile-card-view"></tbody>
+            </table>
+        </div>
+        <div id="pending-empty" class="hidden text-center py-12 text-muted flex flex-col items-center gap-2">
+            <span class="material-symbols-outlined text-gray-300" style="font-size:40px">how_to_reg</span> No pending join requests.
+        </div>
+    </div>
+
+    <!-- Approved -->
+    <div id="members-view-approved" class="hidden bg-white border rounded-2xl p-4 md:p-6 border-[#e2e3db]">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="font-bold text-primary">Verified Members</h3>
+            <span id="approved-count" class="text-xs font-mono text-muted bg-gray-100 px-2 py-1 rounded-lg">0 members</span>
+        </div>
+        <div class="mobile-table-container">
+            <table class="w-full text-left text-sm mobile-table">
+                <thead class="bg-surface border-b text-muted">
+                    <tr>
+                        <th class="p-3 font-bold text-xs uppercase">Member</th>
+                        <th class="p-3 font-bold text-xs uppercase">Contact</th>
+                        <th class="p-3 font-bold text-xs uppercase">Role</th>
+                        <th class="p-3 font-bold text-xs uppercase">Joined</th>
+                        <th class="p-3 font-bold text-xs uppercase">Status</th>
+                        <th class="p-3 font-bold text-xs uppercase">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="table-approved-body" class="mobile-card-view"></tbody>
+            </table>
+        </div>
+        <div id="approved-empty" class="hidden text-center py-12 text-muted flex flex-col items-center gap-2">
+            <span class="material-symbols-outlined text-gray-300" style="font-size:40px">verified</span> No verified members yet.
+        </div>
+    </div>
+</div>
+
+<!-- EMPLOYEES -->
+<div id="panel-employees" class="section space-y-6">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h2 class="text-2xl font-bold text-primary">Farm Employees</h2>
+            <p class="text-xs text-muted mt-1">Farm workers, partner farmers, and business partners. Since join.html is customer-only now, create their accounts directly here — they'll sign in with the email &amp; password you set.</p>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+            <button onclick="exportTablePDF('employees')" class="border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs hover:bg-gray-50 transition-colors flex items-center gap-2">
+                <span class="material-symbols-outlined" style="font-size:15px">picture_as_pdf</span> Download PDF
+            </button>
+            <button onclick="openCreateWorkerModal()" class="bg-primary text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md hover:shadow-lg transition-shadow flex items-center gap-2">
+                <span class="material-symbols-outlined" style="font-size:15px">person_add</span> Create Worker Account
+            </button>
+        </div>
+    </div>
+    <div class="bg-white border rounded-2xl overflow-hidden border-[#e2e3db]">
+        <div class="mobile-table-container">
+            <table class="w-full text-left text-sm mobile-table">
+                <thead class="bg-surface border-b text-muted">
+                    <tr>
+                        <th class="p-3 font-bold text-xs uppercase">Name</th>
+                        <th class="p-3 font-bold text-xs uppercase">Contact</th>
+                        <th class="p-3 font-bold text-xs uppercase">Role</th>
+                        <th class="p-3 font-bold text-xs uppercase">Joined</th>
+                        <th class="p-3 font-bold text-xs uppercase">Status</th>
+                        <th class="p-3 font-bold text-xs uppercase">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="table-employees-body" class="mobile-card-view"></tbody>
+            </table>
+        </div>
+        <div id="employees-empty" class="hidden text-center py-12 text-muted flex flex-col items-center gap-2">
+            <span class="material-symbols-outlined text-gray-300" style="font-size:40px">badge</span> No employees have joined yet.
+        </div>
+    </div>
+</div>
+
+<!-- P&L -->
+<div id="panel-profitability" class="section space-y-6">
+    <div>
+        <h2 class="text-2xl font-bold text-primary">Enterprise Profitability Analysis</h2>
+        <p class="text-xs text-muted mt-1">Track P&amp;L per enterprise. Identify loss-making vs. profitable units.</p>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-1 space-y-4">
+            <div class="bg-white border rounded-2xl p-4 border-[#e2e3db]">
+                <h3 class="font-bold text-sm mb-3">Select Enterprise</h3>
+                <div class="space-y-2" id="enterprise-list"></div>
+                <button onclick="openEnterpriseModal()" class="w-full mt-3 border-2 border-dashed border-gray-300 rounded-xl py-2.5 text-xs font-bold text-gray-500 hover:border-primary hover:text-primary transition-colors flex items-center justify-center gap-1.5">
+                    <span class="material-symbols-outlined" style="font-size:15px">add</span> Define New Enterprise
+                </button>
+                <button onclick="mergeDuplicateEnterprises()" class="w-full mt-2 border border-amber-300 bg-amber-50 rounded-xl py-2 text-[11px] font-bold text-amber-800 hover:bg-amber-100 transition-colors flex items-center justify-center gap-1.5">
+                    <span class="material-symbols-outlined" style="font-size:14px">merge</span> Merge Duplicate Entities (e.g. Milk + Dairy)
+                </button>
+            </div>
+            <div class="bg-white border rounded-2xl p-4 border-[#e2e3db]">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-bold text-sm">Cost Input Breakdown</h3>
+                    <button onclick="openCostEntryModal()" class="text-[10px] font-bold text-primary hover:underline flex items-center gap-1"><span class="material-symbols-outlined" style="font-size:13px">add</span> Log Cost</button>
+                </div>
+                <div class="space-y-2 text-xs">
+                    <div class="flex justify-between items-center p-2 bg-surface rounded-lg">
+                        <span class="flex items-center gap-2"><span class="material-symbols-outlined text-blue-500" style="font-size:15px">grass</span> Seeds/Seedlings</span>
+                        <span class="font-mono font-bold" id="cost-seeds">KES 0</span>
+                    </div>
+                    <div class="flex justify-between items-center p-2 bg-surface rounded-lg">
+                        <span class="flex items-center gap-2"><span class="material-symbols-outlined text-purple-500" style="font-size:15px">science</span> Fertiliser/Chemicals</span>
+                        <span class="font-mono font-bold" id="cost-fertilizer">KES 0</span>
+                    </div>
+                    <div class="flex justify-between items-center p-2 bg-surface rounded-lg">
+                        <span class="flex items-center gap-2"><span class="material-symbols-outlined text-amber-500" style="font-size:15px">group</span> Labour</span>
+                        <span class="font-mono font-bold" id="cost-labour">KES 0</span>
+                    </div>
+                    <div class="flex justify-between items-center p-2 bg-surface rounded-lg">
+                        <span class="flex items-center gap-2"><span class="material-symbols-outlined text-red-500" style="font-size:15px">local_gas_station</span> Fuel/Transport</span>
+                        <span class="font-mono font-bold" id="cost-fuel">KES 0</span>
+                    </div>
+                    <div class="flex justify-between items-center p-2 bg-surface rounded-lg">
+                        <span class="flex items-center gap-2"><span class="material-symbols-outlined text-sky-500" style="font-size:15px">water_drop</span> Water</span>
+                        <span class="font-mono font-bold" id="cost-water">KES 0</span>
+                    </div>
+                    <div class="flex justify-between items-center p-2 bg-surface rounded-lg">
+                        <span class="flex items-center gap-2"><span class="material-symbols-outlined text-gray-500" style="font-size:15px">more_horiz</span> Other</span>
+                        <span class="font-mono font-bold" id="cost-other">KES 0</span>
+                    </div>
+                    <div class="flex justify-between items-center p-2 bg-surface rounded-lg border-t-2 border-primary mt-1">
+                        <span class="font-bold">Total Input Costs</span>
+                        <span class="font-mono font-bold text-base" id="cost-total">KES 0</span>
+                    </div>
+                </div>
+                <div id="cost-entries-list" class="mt-3 space-y-1 max-h-40 overflow-y-auto"></div>
+            </div>
+            <div class="bg-white border rounded-2xl p-4 border-[#e2e3db]">
+                <h3 class="font-bold text-sm mb-3 flex items-center gap-2"><span class="material-symbols-outlined text-primary" style="font-size:16px">sell</span> Unit Cost &amp; Pricing Guidance</h3>
+                <div class="space-y-2 text-xs">
+                    <div class="flex justify-between items-center p-2 bg-surface rounded-lg">
+                        <span>Recorded Yield</span>
+                        <span class="font-mono font-bold" id="pl-yield">0</span>
+                    </div>
+                    <div class="flex justify-between items-center p-2 bg-surface rounded-lg">
+                        <span>Unit Cost (Break-Even)</span>
+                        <span class="font-mono font-bold" id="pl-unit-cost">—</span>
+                    </div>
+                    <div class="flex justify-between items-center p-2 bg-emerald-50 rounded-lg">
+                        <span class="font-bold text-emerald-800">Suggested Minimum Price</span>
+                        <span class="font-mono font-bold text-emerald-800" id="pl-suggested-price">—</span>
+                    </div>
+                </div>
+                <div id="pl-pricing-risk" class="hidden mt-3 p-2.5 bg-red-50 border border-red-200 rounded-lg text-[11px] text-red-800 font-semibold flex items-start gap-1.5">
+                    <span class="material-symbols-outlined" style="font-size:15px">warning</span>
+                    <span id="pl-pricing-risk-text"></span>
+                </div>
+                <p class="text-[10px] text-muted mt-2">Suggested price = unit cost + <input type="number" id="pl-margin-input" value="20" onchange="updateEnterpriseMargin()" class="w-10 inline-block text-center border rounded" style="padding:1px"/>% margin. Based on total recorded yield across all logged production entries for this enterprise.</p>
+            </div>
+        </div>
+        <div class="lg:col-span-2 space-y-4">
+            <div class="bg-white border rounded-2xl p-5 md:p-6 border-[#e2e3db]">
+                <div class="flex justify-between items-start mb-5">
+                    <div>
+                        <h3 class="text-xl font-bold text-primary" id="pl-enterprise-name">Select an Enterprise</h3>
+                        <p class="text-xs text-muted">Financial Period: <span id="pl-period">Current Season</span></p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs text-muted uppercase tracking-wider">Net Margin</div>
+                        <div class="text-3xl font-bold font-mono" id="pl-margin">—</div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4 mb-5">
+                    <div class="bg-emerald-50 rounded-xl p-4">
+                        <div class="text-xs text-emerald-700 uppercase font-bold">Total Revenue</div>
+                        <div class="text-2xl font-bold font-mono text-emerald-800" id="pl-revenue">KES 0</div>
+                        <div class="text-[10px] text-emerald-700 mt-1" id="pl-revenue-split">Storefront: KES 0 · Manual: KES 0</div>
+                    </div>
+                    <div class="bg-red-50 rounded-xl p-4">
+                        <div class="text-xs text-red-700 uppercase font-bold">Total Costs</div>
+                        <div class="text-2xl font-bold font-mono text-red-800" id="pl-costs">KES 0</div>
+                    </div>
+                </div>
+                <div class="border-t pt-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-sm font-bold">Net Profit / Loss</span>
+                        <span class="text-xl font-bold font-mono" id="pl-net">KES 0</span>
+                    </div>
+                    <div class="w-full bg-gray-100 rounded-full h-3">
+                        <div id="pl-progress" class="h-3 rounded-full transition-all duration-700 bg-gray-300" style="width:50%"></div>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-muted mt-1"><span>Loss</span><span>Break-even</span><span>Profit</span></div>
+                </div>
+            </div>
+            <div class="bg-white border rounded-2xl p-4 border-[#e2e3db]">
+                <h3 class="font-bold text-sm mb-3">Cost-to-Revenue Breakdown</h3>
+                <div class="chart-wrap" style="height:180px"><canvas id="enterpriseChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PRICING -->
+<div id="panel-pricing" class="section space-y-6">
+    <div>
+        <h2 class="text-2xl font-bold text-primary">Cost-Based Pricing Engine</h2>
+        <p class="text-xs text-muted mt-1">Calculate true break-even prices. Never sell below production cost.</p>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white border rounded-2xl p-5 md:p-6 border-[#e2e3db]">
+            <h3 class="font-bold text-sm mb-4 flex items-center gap-2">
+                <span class="material-symbols-outlined text-blue-600" style="font-size:18px">calculate</span> Break-Even Calculator
+            </h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-muted uppercase mb-1.5">Produce / Enterprise</label>
+                    <select id="be-enterprise" class="form-input" onchange="loadEnterpriseCosts()">
+                        <option value="">Select enterprise...</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-muted uppercase mb-1.5">Expected Yield (units)</label>
+                        <input type="number" id="be-yield" class="form-input" placeholder="e.g. 500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-muted uppercase mb-1.5">Unit of Measure</label>
+                        <select id="be-unit" class="form-input">
+                            <option value="kg">Kilograms (kg)</option>
+                            <option value="bags">Bags (90kg)</option>
+                            <option value="litres">Litres (L)</option>
+                            <option value="crates">Crates</option>
+                            <option value="heads">Heads</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="bg-surface rounded-xl p-4 space-y-2 border border-[#e2e3db]">
+                    <div class="flex justify-between text-xs items-center">
+                        <span class="text-muted">Auto-loaded Input Costs:</span>
+                        <span class="font-mono font-bold" id="be-auto-cost">KES 0</span>
+                    </div>
+                    <div class="flex justify-between text-xs items-center">
+                        <span class="text-muted">Markup (%):</span>
+                        <input type="number" id="be-markup" class="w-20 text-right font-mono border border-gray-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-primary" value="25" min="0">
+                    </div>
+                </div>
+                <button onclick="calculateBreakEven()" class="w-full bg-primary text-white py-3 rounded-xl font-bold text-sm hover:opacity-90 transition-opacity">
+                    Calculate Break-Even Price
+                </button>
+            </div>
+            <div id="be-result" class="hidden mt-4 bg-blue-50 border border-blue-200 rounded-xl p-4">
+                <div class="text-xs text-blue-700 uppercase font-bold mb-3 flex items-center gap-1.5">
+                    <span class="material-symbols-outlined" style="font-size:14px">price_check</span> Recommended Pricing
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <div class="text-xs text-muted">Break-Even (cost only)</div>
+                        <div class="text-xl font-bold font-mono text-blue-900" id="be-break-even">KES 0</div>
+                        <div class="text-xs text-muted">per <span id="be-unit-display">unit</span></div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-muted">With <span id="be-markup-display">25</span>% markup</div>
+                        <div class="text-xl font-bold font-mono text-emerald-700" id="be-recommended">KES 0</div>
+                        <div class="text-xs text-emerald-600 font-medium">Recommended list price</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white border rounded-2xl p-5 md:p-6 border-[#e2e3db]">
+            <h3 class="font-bold text-sm mb-4">Pricing History</h3>
+            <div id="pricing-history">
+                <div class="text-sm text-muted text-center py-12 flex flex-col items-center gap-2">
+                    <span class="material-symbols-outlined text-gray-300" style="font-size:40px">history</span>
+                    Run calculations to build pricing history
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PRODUCTION -->
+<div id="panel-production" class="section space-y-6">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h2 class="text-2xl font-bold text-primary">Production Log Registry</h2>
+            <p class="text-xs text-muted">Daily records for field crops and dairy outputs</p>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+            <button onclick="exportTablePDF('production_logs')" class="border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs hover:bg-gray-50 transition-colors flex items-center gap-2">
+                <span class="material-symbols-outlined" style="font-size:15px">picture_as_pdf</span> Download PDF
+            </button>
+            <button onclick="openFormModal('production')" class="bg-primary text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md hover:shadow-lg transition-shadow flex items-center gap-2">
+                <span class="material-symbols-outlined" style="font-size:15px">add</span> Add Production Log
+            </button>
+        </div>
+    </div>
+
+    <!-- FARM AREAS / BLOCKS MANAGER -->
+    <div class="bg-white border rounded-2xl p-4 md:p-5 border-[#e2e3db]">
+        <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-sm text-primary flex items-center gap-2"><span class="material-symbols-outlined" style="font-size:18px">map</span> Farm Areas &amp; Blocks</h3>
+            <span class="text-[11px] text-muted">Managed here, used everywhere production is logged</span>
+        </div>
+        <div class="flex gap-2 mb-3">
+            <input type="text" id="new-block-name" placeholder="e.g. Dairy Shed 1, Greenhouse 2" class="form-input flex-1" onkeydown="if(event.key==='Enter'){event.preventDefault();addFarmBlock();}">
+            <button onclick="addFarmBlock()" class="bg-primary text-white px-4 rounded-xl font-bold text-xs hover:opacity-90 flex items-center gap-1.5 whitespace-nowrap"><span class="material-symbols-outlined" style="font-size:16px">add</span> Add Area</button>
+        </div>
+        <div id="farm-blocks-list" class="flex flex-wrap gap-2"></div>
+        <div id="farm-blocks-empty" class="hidden text-xs text-muted py-2">No farm areas yet — add your first one above (e.g. "Dairy Shed 1"). It'll immediately show up as an option in the worker production-logging app.</div>
+    </div>
+
+    <div class="bg-white border rounded-2xl overflow-hidden border-[#e2e3db]">
+        <div class="mobile-table-container">
+            <table class="w-full text-left text-sm mobile-table">
+                <thead class="bg-surface border-b text-muted">
+                    <tr>
+                        <th class="p-4 font-bold text-xs uppercase">Date</th>
+                        <th class="p-4 font-bold text-xs uppercase">Commodity</th>
+                        <th class="p-4 font-bold text-xs uppercase">Quantity</th>
+                        <th class="p-4 font-bold text-xs uppercase">Block</th>
+                        <th class="p-4 font-bold text-xs uppercase">Logged By</th>
+                        <th class="p-4 font-bold text-xs uppercase">Notes</th>
+                        <th class="p-4 font-bold text-xs uppercase">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="table-production-body" class="mobile-card-view"></tbody>
+            </table>
+        </div>
+        <div id="prod-empty" class="hidden text-center py-12 text-muted flex flex-col items-center gap-2">
+            <span class="material-symbols-outlined text-gray-300" style="font-size:40px">analytics</span>
+            No production logs yet. Add one above.
+        </div>
+    </div>
+</div>
+
+<!-- INVENTORY -->
+<div id="panel-inventory" class="section space-y-6">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h2 class="text-2xl font-bold text-primary">Supply Resource Inventory</h2>
+            <p class="text-xs text-muted">Automated monitoring with low-stock alerts</p>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="exportTablePDF('inventory')" class="border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs hover:bg-gray-50 transition-colors flex items-center gap-2">
+                <span class="material-symbols-outlined" style="font-size:15px">picture_as_pdf</span> Download PDF
+            </button>
+            <button onclick="openFormModal('inventory')" class="bg-primary text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md hover:shadow-lg transition-shadow flex items-center gap-2">
+                <span class="material-symbols-outlined" style="font-size:15px">add</span> Register Stock Item
+            </button>
+        </div>
+    </div>
+    <div id="inventory-alert-banner" class="hidden bg-red-50 border border-red-200 rounded-xl p-4 flex items-center gap-3">
+        <span class="material-symbols-outlined text-red-600 alert-pulse" style="font-size:22px">warning</span>
+        <div class="flex-1">
+            <div class="text-sm font-bold text-red-800" id="inventory-alert-count">0 items below threshold</div>
+            <div class="text-xs text-red-600">Restock required to prevent operational bottlenecks</div>
+        </div>
+    </div>
+    <div class="bg-white border rounded-2xl overflow-hidden border-[#e2e3db]">
+        <div class="mobile-table-container">
+            <table class="w-full text-left text-sm mobile-table">
+                <thead class="bg-surface border-b text-muted">
+                    <tr>
+                        <th class="p-4 font-bold text-xs uppercase">Material</th>
+                        <th class="p-4 font-bold text-xs uppercase">Sector</th>
+                        <th class="p-4 font-bold text-xs uppercase">Available</th>
+                        <th class="p-4 font-bold text-xs uppercase">Threshold</th>
+                        <th class="p-4 font-bold text-xs uppercase">Status</th>
+                        <th class="p-4 font-bold text-xs uppercase">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="table-inventory-body" class="mobile-card-view"></tbody>
+            </table>
+        </div>
+        <div id="inv-empty" class="hidden text-center py-12 text-muted flex flex-col items-center gap-2">
+            <span class="material-symbols-outlined text-gray-300" style="font-size:40px">inventory_2</span>
+            No inventory items yet. Add one above.
+        </div>
+    </div>
+</div>
+
+<!-- LABOUR -->
+<div id="panel-labour" class="section space-y-6">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h2 class="text-2xl font-bold text-primary">Field Labour Allocations</h2>
+            <p class="text-xs text-muted">Costed labour tracking: hours × rate = expenditure</p>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="openFormModal('labour')" class="bg-primary text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md hover:shadow-lg transition-shadow flex items-center gap-2">
+                <span class="material-symbols-outlined" style="font-size:15px">add</span> Log Labour
+            </button>
+            <button onclick="openRateModal()" class="border border-gray-200 px-4 py-2.5 rounded-xl font-bold text-xs hover:bg-gray-50 flex items-center gap-2 transition-colors">
+                <span class="material-symbols-outlined" style="font-size:15px">payments</span> Set Rates
+            </button>
+        </div>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white border rounded-2xl p-4 border-[#e2e3db]">
+            <div class="text-xs text-muted uppercase font-bold tracking-wider">Total Labour Hours</div>
+            <div class="text-2xl font-bold font-mono text-primary mt-1"><span id="labour-hours-total">0</span> <span class="text-sm text-muted font-sans">hrs</span></div>
+        </div>
+        <div class="bg-white border rounded-2xl p-4 border-[#e2e3db]">
+            <div class="text-xs text-muted uppercase font-bold tracking-wider">Labour Expenditure</div>
+            <div class="text-2xl font-bold font-mono text-red-700 mt-1">KES <span id="labour-cost-total">0</span></div>
+        </div>
+        <div class="bg-white border rounded-2xl p-4 border-[#e2e3db]">
+            <div class="text-xs text-muted uppercase font-bold tracking-wider">Avg. Hourly Rate</div>
+            <div class="text-2xl font-bold font-mono text-primary mt-1">KES <span id="labour-avg-rate">150</span></div>
+        </div>
+    </div>
+    <div class="bg-white border rounded-2xl overflow-hidden border-[#e2e3db]">
+        <div class="mobile-table-container">
+            <table class="w-full text-left text-sm mobile-table">
+                <thead class="bg-surface border-b text-muted">
+                    <tr>
+                        <th class="p-4 font-bold text-xs uppercase">Staff</th>
+                        <th class="p-4 font-bold text-xs uppercase">Task</th>
+                        <th class="p-4 font-bold text-xs uppercase">Hours</th>
+                        <th class="p-4 font-bold text-xs uppercase">Rate</th>
+                        <th class="p-4 font-bold text-xs uppercase">Total Cost</th>
+                        <th class="p-4 font-bold text-xs uppercase">Date</th>
+                        <th class="p-4 font-bold text-xs uppercase">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="table-labour-body" class="mobile-card-view"></tbody>
+            </table>
+        </div>
+        <div id="lab-empty" class="hidden text-center py-12 text-muted flex flex-col items-center gap-2">
+            <span class="material-symbols-outlined text-gray-300" style="font-size:40px">groups</span> No labour logs yet.
+        </div>
+    </div>
+</div>
+
+<!-- SALES -->
+<div id="panel-sales" class="section space-y-6">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h2 class="text-2xl font-bold text-primary">Orders &amp; Invoice Hub</h2>
+            <p class="text-xs text-muted">Process client purchases and generate printable invoices</p>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+            <button onclick="exportTablePDF('orders')" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-gray-200 text-gray-600 hover:bg-gray-50 flex items-center gap-1.5">
+                <span class="material-symbols-outlined" style="font-size:14px">picture_as_pdf</span> PDF
+            </button>
+            <button onclick="filterOrders('all')" id="filter-all" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-white">All Orders</button>
+            <button onclick="filterOrders('Pending')" id="filter-Pending" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-100 text-amber-800">Pending</button>
+            <button onclick="filterOrders('Dispatched')" id="filter-Dispatched" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-green-100 text-green-800">Dispatched</button>
+        </div>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white border rounded-2xl p-4 border-[#e2e3db]">
+            <div class="text-xs text-muted uppercase font-bold tracking-wider">Order Revenue <span class="normal-case font-normal">(filtered view)</span></div>
+            <div class="text-2xl font-bold font-mono text-emerald-700 mt-1">KES <span id="order-revenue-stat">0</span></div>
+        </div>
+        <div class="bg-white border rounded-2xl p-4 border-[#e2e3db]">
+            <div class="text-xs text-muted uppercase font-bold tracking-wider">Awaiting Dispatch</div>
+            <div class="text-2xl font-bold font-mono text-amber-700 mt-1"><span id="order-pending-stat">0</span></div>
+        </div>
+        <div class="bg-white border rounded-2xl p-4 border-[#e2e3db]">
+            <div class="text-xs text-muted uppercase font-bold tracking-wider">Dispatched</div>
+            <div class="text-2xl font-bold font-mono text-green-700 mt-1"><span id="order-dispatched-stat">0</span></div>
+        </div>
+    </div>
+    <div class="bg-white border rounded-2xl p-3 md:p-4 border-[#e2e3db] flex flex-wrap items-center gap-2">
+        <span class="text-xs font-bold text-muted uppercase mr-1">Date Range:</span>
+        <button onclick="setDateRange('all')" id="daterange-all" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-white">All Time</button>
+        <button onclick="setDateRange('today')" id="daterange-today" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-gray-200 text-gray-600">Today</button>
+        <button onclick="setDateRange('week')" id="daterange-week" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-gray-200 text-gray-600">This Week</button>
+        <button onclick="setDateRange('month')" id="daterange-month" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-gray-200 text-gray-600">This Month</button>
+        <button onclick="setDateRange('custom')" id="daterange-custom" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-gray-200 text-gray-600">Custom</button>
+        <div id="custom-date-inputs" class="hidden flex items-center gap-2 ml-1">
+            <input type="date" id="date-range-from" onchange="setDateRange('custom')" class="form-input" style="padding:0.4rem 0.6rem;font-size:0.75rem">
+            <span class="text-xs text-muted">to</span>
+            <input type="date" id="date-range-to" onchange="setDateRange('custom')" class="form-input" style="padding:0.4rem 0.6rem;font-size:0.75rem">
+        </div>
+    </div>
+    <div class="bg-white border rounded-2xl overflow-hidden border-[#e2e3db]">
+        <div class="mobile-table-container">
+            <table class="w-full text-left text-sm mobile-table">
+                <thead class="bg-surface border-b text-muted">
+                    <tr>
+                        <th class="p-4 font-bold text-xs uppercase">Customer</th>
+                        <th class="p-4 font-bold text-xs uppercase">Contact</th>
+                        <th class="p-4 font-bold text-xs uppercase">Items</th>
+                        <th class="p-4 font-bold text-xs uppercase">Total</th>
+                        <th class="p-4 font-bold text-xs uppercase">Status</th>
+                        <th class="p-4 font-bold text-xs uppercase">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="table-sales-body" class="mobile-card-view"></tbody>
+            </table>
+        </div>
+        <div id="sales-empty" class="hidden text-center py-12 text-muted flex flex-col items-center gap-2">
+            <span class="material-symbols-outlined text-gray-300" style="font-size:40px">point_of_sale</span> No orders yet.
+        </div>
+    </div>
+</div>
+
+<!-- ECOMMERCE -->
+<div id="panel-ecommerce" class="section space-y-6">
+    <div>
+        <h2 class="text-2xl font-bold text-primary">E-commerce Manager</h2>
+        <p class="text-xs text-muted">Publish products to the customer storefront and manage your live catalog</p>
+    </div>
+    <div class="bg-white border rounded-2xl p-4 md:p-6 border-[#e2e3db]">
+        <h3 class="text-lg font-bold text-primary mb-4">Publish Storefront Produce</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Produce Name</label>
+                <input type="text" id="prod-name" placeholder="e.g. Premium Grade Dried Maize" class="form-input">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Market Category</label>
+                <select id="prod-category" class="form-input">
+                    <option value="DAIRY">Dairy</option>
+                    <option value="VEGETABLES">Vegetables</option>
+                    <option value="GRAINS">Grains / Legumes</option>
+                    <option value="FRUITS">Fruits</option>
+                    <option value="POULTRY">Poultry / Eggs</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Price (KES)</label>
+                <input type="number" step="0.01" id="prod-price" placeholder="e.g. 280.00" class="form-input">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Linked Enterprise</label>
+                <select id="prod-enterprise" class="form-input"><option value="">— None (not tracked in P&amp;L stock/yield) —</option></select>
+                <p class="text-[11px] text-muted mt-1">Links this product's stock and sales to an enterprise's P&amp;L and yield tracking.</p>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Opening Stock Quantity</label>
+                <input type="number" step="0.01" id="prod-stock" placeholder="e.g. 100" class="form-input">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Low-Stock Alert Threshold</label>
+                <input type="number" step="0.01" id="prod-threshold" placeholder="e.g. 10" class="form-input">
+            </div>
+            <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Product Photo</label>
+                <div id="prod-image-dropzone" class="border-2 border-dashed border-gray-300 rounded-xl p-4 flex items-center gap-4 hover:border-primary transition-colors cursor-pointer" onclick="document.getElementById('prod-image-file').click()">
+                    <div id="prod-image-preview-wrap" class="w-16 h-16 rounded-lg bg-gray-100 flex items-center justify-center overflow-hidden flex-shrink-0">
+                        <span class="material-symbols-outlined text-gray-400" id="prod-image-placeholder-icon">add_a_photo</span>
+                        <img id="prod-image-preview" class="w-full h-full object-cover hidden" alt="Preview">
+                    </div>
+                    <div class="flex-1 text-xs text-muted">
+                        <p class="font-semibold text-primary" id="prod-image-status">Drag &amp; drop a photo here, or click to browse</p>
+                        <p class="mt-0.5">JPG or PNG, up to 5MB. Or <a href="#" onclick="event.stopPropagation();togglePasteImageUrl()" class="text-primary underline font-semibold">paste an image link instead</a>.</p>
+                    </div>
+                </div>
+                <input type="file" id="prod-image-file" accept="image/*" class="hidden" onchange="handleProductImageFile(this.files[0])">
+                <input type="url" id="prod-img-url" placeholder="https://... (paste a direct image link)" class="form-input mt-2 hidden">
+            </div>
+            <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Product Description</label>
+                <textarea id="prod-description" rows="2" placeholder="Specify packaging details, minimum orders..." class="form-input"></textarea>
+            </div>
+            <div class="md:col-span-2 flex justify-end">
+                <button onclick="deployStorefrontProduct()" class="bg-primary text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-md hover:opacity-90 transition-opacity flex items-center gap-2">
+                    <span class="material-symbols-outlined" style="font-size:16px">rocket_launch</span> Deploy to Catalog
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="bg-white border rounded-2xl p-4 md:p-6 border-[#e2e3db]">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="font-bold text-primary">Live Storefront Catalog</h3>
+            <span id="catalog-count" class="text-xs font-mono text-muted bg-gray-100 px-2 py-1 rounded-lg">0 items</span>
+        </div>
+        <div class="mobile-table-container">
+            <table class="w-full text-left text-sm mobile-table">
+                <thead class="bg-surface border-b text-muted">
+                    <tr>
+                        <th class="p-3 font-bold text-xs uppercase">Image</th>
+                        <th class="p-3 font-bold text-xs uppercase">Product</th>
+                        <th class="p-3 font-bold text-xs uppercase">Category</th>
+                        <th class="p-3 font-bold text-xs uppercase">Price</th>
+                        <th class="p-3 font-bold text-xs uppercase">Stock</th>
+                        <th class="p-3 font-bold text-xs uppercase">Availability</th>
+                        <th class="p-3 font-bold text-xs uppercase">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="catalog-table-body" class="mobile-card-view"></tbody>
+            </table>
+        </div>
+        <div id="catalog-empty" class="hidden text-center py-12 text-muted flex flex-col items-center gap-2">
+            <span class="material-symbols-outlined text-gray-300" style="font-size:40px">storefront</span> No products published yet.
+        </div>
+    </div>
+</div>
+
+</main>
+</div>
+</div>
+
+<!-- METRICS MODAL -->
+<div id="modal-metrics-overlay" class="modal-overlay hidden" onclick="if(event.target===this)toggleMetricsOverlay(false)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+        <div class="modal-handle md:hidden"></div>
+        <h3 class="text-xl font-bold text-primary flex items-center gap-2 mb-4">
+            <span class="material-symbols-outlined" style="font-size:20px">analytics</span> Update Operational Metrics
+        </h3>
+        <div class="space-y-3">
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Daily Milk Yield (Litres)</label>
+                <input type="number" id="input-milk-yield" class="form-input" placeholder="e.g. 340">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Harvest Completion (%)</label>
+                <input type="number" id="input-harvest-progress" class="form-input" placeholder="e.g. 75" max="100">
+            </div>
+        </div>
+        <div class="flex gap-3 pt-4">
+            <button onclick="toggleMetricsOverlay(false)" class="flex-1 border border-gray-200 py-2.5 rounded-xl text-sm font-bold hover:bg-gray-50">Cancel</button>
+            <button onclick="commitAggregatedMetrics()" class="flex-1 bg-primary text-white py-2.5 rounded-xl text-sm font-bold hover:opacity-90">Save Metrics</button>
+        </div>
+    </div>
+</div>
+
+<!-- FORM MODAL -->
+<div id="generic-creation-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeFormModal()">
+    <div class="modal-box" id="modal-inner-content" onclick="event.stopPropagation()"></div>
+</div>
+
+<!-- INVOICE MODAL -->
+<div id="invoice-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeInvoiceModal()">
+    <div class="modal-box" style="max-width:680px;max-height:90vh" onclick="event.stopPropagation()">
+        <div class="modal-handle md:hidden"></div>
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-bold text-primary">Invoice Preview</h3>
+            <button onclick="closeInvoiceModal()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                <span class="material-symbols-outlined" style="font-size:20px">close</span>
+            </button>
+        </div>
+        <div id="invoice-content" class="border rounded-xl p-5 bg-surface font-mono text-sm overflow-y-auto" style="max-height:55vh"></div>
+        <div class="flex gap-3 mt-4">
+            <button onclick="closeInvoiceModal()" class="flex-1 border border-gray-200 py-2.5 rounded-xl text-sm font-bold hover:bg-gray-50">Close</button>
+            <button onclick="printInvoice()" class="flex-1 bg-primary text-white py-2.5 rounded-xl text-sm font-bold hover:opacity-90 flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined" style="font-size:16px">print</span> Print / Save PDF
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ENTERPRISE MODAL -->
+<div id="enterprise-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeEnterpriseModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+        <div class="modal-handle md:hidden"></div>
+        <h3 class="text-lg font-bold text-primary mb-4">Define New Enterprise</h3>
+        <div class="space-y-3">
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Enterprise Name</label>
+                <input type="text" id="ent-name" placeholder="e.g. Avocado Export Block" class="form-input">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Production Sector</label>
+                <select id="ent-category" class="form-input">
+                    <option value="CROPS">Crops / Grains</option>
+                    <option value="DAIRY">Dairy Husbandry</option>
+                    <option value="HORTICULTURE">Horticulture</option>
+                    <option value="POULTRY">Poultry</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Manual / Offline Sales Revenue (KES)</label>
+                <input type="number" id="ent-rev" class="form-input" value="0">
+                <p class="text-[11px] text-muted mt-1">Optional — cash or farm-gate sales not placed through the online shop. Storefront orders are added automatically.</p>
+            </div>
+        </div>
+        <p class="text-[11px] text-muted mt-1 bg-surface rounded-lg p-2.5">Input costs (seeds, fertiliser, labour, fuel, water) are no longer typed here as lump sums — after creating the enterprise, use <b>"Log Cost"</b> on the P&amp;L screen to record each real expense as it happens, and costs will total up automatically.</p>
+        <div class="flex gap-3 pt-4">
+            <button onclick="closeEnterpriseModal()" class="flex-1 border border-gray-200 py-2.5 rounded-xl text-sm font-bold hover:bg-gray-50">Cancel</button>
+            <button onclick="submitNewEnterprise()" class="flex-1 bg-primary text-white py-2.5 rounded-xl text-sm font-bold hover:opacity-90">Save Enterprise</button>
+        </div>
+    </div>
+</div>
+
+<!-- LOG INPUT COST MODAL -->
+<div id="cost-entry-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeCostEntryModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+        <div class="modal-handle md:hidden"></div>
+        <h3 class="text-lg font-bold text-primary mb-1">Log Input Cost</h3>
+        <p class="text-xs text-muted mb-4">For <b id="cost-entry-enterprise-name" class="text-primary"></b></p>
+        <div class="space-y-3">
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Cost Category</label>
+                <select id="cost-entry-category" class="form-input">
+                    <option value="Seeds">Seeds / Seedlings</option>
+                    <option value="Fertiliser">Fertiliser / Chemicals</option>
+                    <option value="Fuel">Fuel / Transport</option>
+                    <option value="Water">Water</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-muted uppercase mb-1.5">Amount (KES)</label>
+                    <input type="number" id="cost-entry-amount" placeholder="e.g. 4500" class="form-input">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-muted uppercase mb-1.5">Date</label>
+                    <input type="date" id="cost-entry-date" class="form-input">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Notes (optional)</label>
+                <textarea id="cost-entry-notes" rows="2" placeholder="e.g. 2 bags DAP fertiliser from Moiben Agrovet" class="form-input"></textarea>
+            </div>
+        </div>
+        <p class="text-[11px] text-muted mt-2">Tip: labour costs are logged separately via <b>"Log Labour Entry"</b> so they can be tied to hours worked and skill level.</p>
+        <div class="flex gap-3 pt-4">
+            <button onclick="closeCostEntryModal()" class="flex-1 border border-gray-200 py-2.5 rounded-xl text-sm font-bold hover:bg-gray-50">Cancel</button>
+            <button onclick="submitCostEntry()" class="flex-1 bg-primary text-white py-2.5 rounded-xl text-sm font-bold hover:opacity-90">Log Cost</button>
+        </div>
+    </div>
+</div>
+
+<!-- RATES MODAL -->
+<div id="rate-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeRateModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+        <div class="modal-handle md:hidden"></div>
+        <h3 class="text-lg font-bold text-primary mb-4">Configure Labour Rates</h3>
+        <div class="space-y-3">
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">General Laborer (KES/Hr)</label>
+                <input type="number" id="rate-general" class="form-input" placeholder="150">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Skilled Operator (KES/Hr)</label>
+                <input type="number" id="rate-skilled" class="form-input" placeholder="250">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Supervisor (KES/Hr)</label>
+                <input type="number" id="rate-supervisor" class="form-input" placeholder="400">
+            </div>
+        </div>
+        <div class="flex gap-3 pt-4">
+            <button onclick="closeRateModal()" class="flex-1 border border-gray-200 py-2.5 rounded-xl text-sm font-bold hover:bg-gray-50">Cancel</button>
+            <button onclick="saveLabourRates()" class="flex-1 bg-primary text-white py-2.5 rounded-xl text-sm font-bold hover:opacity-90">Commit Rates</button>
+        </div>
+    </div>
+</div>
+
+<!-- CONFIRM DELETE MODAL -->
+<div id="confirm-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeConfirmModal()">
+    <div class="modal-box" style="max-width:360px" onclick="event.stopPropagation()">
+        <div class="flex flex-col items-center text-center gap-3 py-2">
+            <div class="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center">
+                <span class="material-symbols-outlined text-red-600" style="font-size:28px">delete_forever</span>
+            </div>
+            <h3 class="text-lg font-bold text-primary">Delete Record?</h3>
+            <p class="text-sm text-muted" id="confirm-message">This action cannot be undone.</p>
+        </div>
+        <div class="flex gap-3 pt-4">
+            <button onclick="closeConfirmModal()" class="flex-1 border border-gray-200 py-2.5 rounded-xl text-sm font-bold hover:bg-gray-50">Cancel</button>
+            <button onclick="confirmDeleteAction()" class="flex-1 bg-red-600 text-white py-2.5 rounded-xl text-sm font-bold hover:bg-red-700">Delete</button>
+        </div>
+    </div>
+</div>
+
+<!-- APPROVE MEMBER MODAL -->
+<div id="approve-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeApproveModal()">
+    <div class="modal-box" style="max-width:420px" onclick="event.stopPropagation()">
+        <div class="modal-handle md:hidden"></div>
+        <div class="flex items-center gap-2 mb-1">
+            <span class="material-symbols-outlined text-accent" style="font-size:22px">verified_user</span>
+            <h3 class="text-lg font-bold text-primary">Approve Member</h3>
+        </div>
+        <p class="text-sm text-muted mb-4">Approve <b id="approve-member-name" class="text-primary"></b>? They'll be able to sign in immediately using the email and password they already created when they joined — no new credentials are issued.</p>
+        <div class="flex gap-3 pt-1">
+            <button onclick="closeApproveModal()" class="flex-1 border border-gray-200 py-2.5 rounded-xl text-sm font-bold hover:bg-gray-50">Cancel</button>
+            <button onclick="confirmApproveMember()" class="flex-1 bg-primary text-white py-2.5 rounded-xl text-sm font-bold hover:opacity-90 flex items-center justify-center gap-1.5"><span class="material-symbols-outlined" style="font-size:16px">check_circle</span> Approve</button>
+        </div>
+    </div>
+</div>
+
+<!-- CREATE WORKER ACCOUNT MODAL -->
+<div id="create-worker-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeCreateWorkerModal()">
+    <div class="modal-box" style="max-width:460px" onclick="event.stopPropagation()">
+        <div class="modal-handle md:hidden"></div>
+        <h3 class="text-lg font-bold text-primary mb-1">Create Worker Account</h3>
+        <p class="text-xs text-muted mb-4">This creates a real login for them — they'll sign in at the workforce portal (<span class="font-mono">production.html</span>) with this exact email &amp; password.</p>
+        <div id="create-worker-error" class="hidden text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl p-2.5 mb-3"></div>
+        <div class="space-y-3">
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Full Name</label>
+                <input type="text" id="new-worker-name" placeholder="e.g. Titus Kiprop" class="form-input">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-muted uppercase mb-1.5">Phone</label>
+                    <input type="text" id="new-worker-phone" placeholder="+254 7XX XXX XXX" class="form-input">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-muted uppercase mb-1.5">Role</label>
+                    <select id="new-worker-role" class="form-input">
+                        <option value="Farm Worker">Farm Worker</option>
+                        <option value="Partner Farmer">Partner Farmer</option>
+                        <option value="Business Partner">Business Partner</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Email (their login)</label>
+                <input type="email" id="new-worker-email" placeholder="worker@example.com" class="form-input">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Password</label>
+                <div class="flex gap-2">
+                    <input type="text" id="new-worker-password" placeholder="Min. 8 characters" class="form-input font-mono" oninput="updateWorkerPasswordStrength()">
+                    <button onclick="generateWorkerPassword()" title="Generate a strong password" class="px-3 border border-gray-200 rounded-xl hover:bg-gray-50 flex-shrink-0"><span class="material-symbols-outlined" style="font-size:18px">bolt</span></button>
+                </div>
+                <div style="height:4px;border-radius:2px;background:#e2e3db;margin-top:6px;overflow:hidden"><div id="worker-pw-fill" style="height:100%;width:0%;border-radius:2px;transition:width .2s,background .2s"></div></div>
+                <p class="text-[11px] text-muted mt-1">At least 8 characters, one uppercase letter, one number, one symbol. Share this with them directly — it's shown only once.</p>
+            </div>
+        </div>
+        <div class="flex gap-3 pt-5">
+            <button onclick="closeCreateWorkerModal()" class="flex-1 border border-gray-200 py-2.5 rounded-xl text-sm font-bold hover:bg-gray-50">Cancel</button>
+            <button onclick="submitCreateWorker()" id="create-worker-btn" class="flex-1 bg-primary text-white py-2.5 rounded-xl text-sm font-bold hover:opacity-90 flex items-center justify-center gap-1.5"><span class="material-symbols-outlined" style="font-size:16px">person_add</span> Create Account</button>
+        </div>
+    </div>
+</div>
+
+<!-- WORKER CREATED CONFIRMATION -->
+<div id="worker-created-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeWorkerCreatedModal()">
+    <div class="modal-box" style="max-width:420px" onclick="event.stopPropagation()">
+        <div class="modal-handle md:hidden"></div>
+        <div class="flex flex-col items-center text-center gap-2 py-1">
+            <div class="w-14 h-14 rounded-full bg-emerald-50 flex items-center justify-center">
+                <span class="material-symbols-outlined text-emerald-600" style="font-size:28px">check_circle</span>
+            </div>
+            <h3 class="text-lg font-bold text-primary">Account Created</h3>
+            <p class="text-sm text-muted">Share these login details with <b id="wc-name" class="text-primary"></b> so they can sign in at <span class="font-mono">production.html</span>.</p>
+        </div>
+        <div class="bg-surface border border-[#e2e3db] rounded-xl p-4 mt-4 space-y-2 font-mono text-sm">
+            <div class="flex justify-between items-center"><span class="text-muted text-xs uppercase font-bold">Email</span><span id="wc-email" class="font-bold text-primary"></span></div>
+            <div class="flex justify-between items-center"><span class="text-muted text-xs uppercase font-bold">Password</span><span id="wc-password" class="font-bold text-primary"></span></div>
+        </div>
+        <button onclick="copyWorkerCredentials()" class="w-full mt-3 border border-gray-200 py-2.5 rounded-xl text-sm font-bold hover:bg-gray-50 flex items-center justify-center gap-2"><span class="material-symbols-outlined" style="font-size:16px">content_copy</span> Copy Credentials</button>
+        <button onclick="closeWorkerCreatedModal()" class="w-full mt-2 bg-primary text-white py-2.5 rounded-xl text-sm font-bold hover:opacity-90">Done</button>
+    </div>
+</div>
+
+<!-- EDIT MEMBER MODAL -->
+<div id="edit-member-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeEditMemberModal()">
+    <div class="modal-box" style="max-width:440px" onclick="event.stopPropagation()">
+        <div class="modal-handle md:hidden"></div>
+        <h3 class="text-lg font-bold text-primary mb-4">Edit Member / Employee</h3>
+        <div class="space-y-3">
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Full Name</label>
+                <input type="text" id="edit-member-name" class="form-input">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-muted uppercase mb-1.5">Phone</label>
+                    <input type="text" id="edit-member-phone" class="form-input">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-muted uppercase mb-1.5">Email</label>
+                    <input type="email" id="edit-member-email" class="form-input">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Role</label>
+                <select id="edit-member-role" class="form-input">
+                    <option value="Customer">Customer</option>
+                    <option value="Farm Worker">Farm Worker</option>
+                    <option value="Partner Farmer">Partner Farmer</option>
+                    <option value="Business Partner">Business Partner</option>
+                </select>
+            </div>
+        </div>
+        <div class="flex gap-3 pt-5">
+            <button onclick="closeEditMemberModal()" class="flex-1 border border-gray-200 py-2.5 rounded-xl text-sm font-bold hover:bg-gray-50">Cancel</button>
+            <button onclick="saveMemberEdit()" class="flex-1 bg-primary text-white py-2.5 rounded-xl text-sm font-bold hover:opacity-90">Save Changes</button>
+        </div>
+    </div>
+</div>
+
+<!-- EDIT PRODUCT MODAL -->
+<div id="edit-product-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeEditProductModal()">
+    <div class="modal-box" style="max-width:440px" onclick="event.stopPropagation()">
+        <div class="modal-handle md:hidden"></div>
+        <h3 class="text-lg font-bold text-primary mb-4">Edit Product</h3>
+        <div class="space-y-3">
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Price (KES)</label>
+                <input type="number" step="0.01" id="edit-prod-price" class="form-input">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-muted uppercase mb-1.5">Stock Quantity</label>
+                    <input type="number" step="0.01" id="edit-prod-stock" class="form-input">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-muted uppercase mb-1.5">Low-Stock Threshold</label>
+                    <input type="number" step="0.01" id="edit-prod-threshold" class="form-input">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase mb-1.5">Availability</label>
+                <div class="flex items-center gap-3 mt-1">
+                    <button type="button" id="edit-prod-avail-toggle" onclick="toggleEditAvailability()" class="avail-toggle"></button>
+                    <span id="edit-prod-avail-label" class="text-sm font-bold"></span>
+                </div>
+            </div>
+        </div>
+        <div class="flex gap-3 pt-5">
+            <button onclick="closeEditProductModal()" class="flex-1 border border-gray-200 py-2.5 rounded-xl text-sm font-bold hover:bg-gray-50">Cancel</button>
+            <button onclick="saveProductEdit()" class="flex-1 bg-primary text-white py-2.5 rounded-xl text-sm font-bold hover:opacity-90">Save Changes</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="js/admin.js"></script>
+</body>
+</html>

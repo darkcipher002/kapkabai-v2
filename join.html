@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Join the Farm — Kapkabai Farm</title>
+<meta name="description" content="Sign up as a Kapkabai Farm customer to order fresh dairy, poultry and produce online. Quick registration, admin-approved accounts, secure checkout.">
+
+<!-- SEO -->
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://kapkabai.vercel.app/join.html">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/assets/favicon-16x16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta name="theme-color" content="#012d1d">
+<link rel="manifest" href="/site.webmanifest">
+
+<!-- Open Graph / Facebook / WhatsApp link previews -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kapkabai Farm">
+<meta property="og:title" content="Join the Farm — Kapkabai Farm">
+<meta property="og:description" content="Sign up as a Kapkabai Farm customer to order fresh dairy, poultry and produce online. Quick registration, admin-approved accounts, secure checkout.">
+<meta property="og:url" content="https://kapkabai.vercel.app/join.html">
+<meta property="og:image" content="https://kapkabai.vercel.app/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_KE">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Join the Farm — Kapkabai Farm">
+<meta name="twitter:description" content="Sign up as a Kapkabai Farm customer to order fresh dairy, poultry and produce online. Quick registration, admin-approved accounts, secure checkout.">
+<meta name="twitter:image" content="https://kapkabai.vercel.app/assets/og-image.png">
+
+<!-- Google Analytics (GA4) — replace G-XXXXXXXXXX with your real Measurement ID from analytics.google.com -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-XXXXXXXXXX');
+</script>
+<!-- Vercel Web Analytics — works automatically once enabled in your Vercel project dashboard -->
+<script defer src="/_vercel/insights/script.js"></script>
+
+<!-- Structured Data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "Join the Farm — Kapkabai Farm",
+  "description": "Sign up as a Kapkabai Farm customer to order fresh dairy, poultry and produce online. Quick registration, admin-approved accounts, secure checkout.",
+  "url": "https://kapkabai.vercel.app/join.html",
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "Kapkabai Farm",
+    "url": "https://kapkabai.vercel.app/"
+  }
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600;700;800;900&family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<link rel="stylesheet" href="css/join.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a href="index.html" class="brand" aria-label="Kapkabai Farm home">
+    <span class="brand-mark"><span class="material-symbols-outlined">psychiatry</span></span>
+    <span>
+      <span class="brand-word">KAPKABAI <em>FARM</em></span>
+      <span class="brand-sub">Nandi County · Kenya</span>
+    </span>
+  </a>
+  <div class="header-actions">
+    <button class="menu-trigger" id="menuOpen" aria-label="Open menu">
+      Menu
+      <span class="menu-burger"><span></span><span></span><span></span></span>
+    </button>
+  </div>
+</header>
+
+<nav class="menu-overlay" id="menuOverlay" aria-hidden="true">
+  <button class="menu-close" id="menuClose" aria-label="Close menu"><span class="material-symbols-outlined">close</span></button>
+  <div class="menu-links">
+    <a href="index.html" style="transition-delay:.08s"><span class="idx">01</span> Home</a>
+    <a href="index.html#about" style="transition-delay:.14s"><span class="idx">02</span> Our Farm</a>
+    <a href="index.html#enterprises" style="transition-delay:.20s"><span class="idx">03</span> Enterprises</a>
+    <a href="shop.html" style="transition-delay:.26s"><span class="idx">04</span> Farm Shop</a>
+    <a href="join.html" class="highlight" style="transition-delay:.32s"><span class="idx">05</span> Join the Farm</a>
+  </div>
+  <div class="menu-foot"><b>Talk</b>+254 712 345 678 · hello@kapkabaifarm.co.ke</div>
+</nav>
+
+<main class="page">
+  <!-- Visual side -->
+  <aside class="visual">
+    <img src="assets/join-side.jpg" alt="Partnership on the farm — hands meeting over a golden field">
+    <div class="visual-copy">
+      <div class="eyebrow">Join the Farm</div>
+      <h2>One short form. <b>A lifetime of freshness.</b></h2>
+      <div class="visual-perks">
+        <span><span class="material-symbols-outlined">check_circle</span> Weekly farm-gate produce deliveries</span>
+        <span><span class="material-symbols-outlined">check_circle</span> Member prices on milk, eggs &amp; vegetables</span>
+        <span><span class="material-symbols-outlined">check_circle</span> Open farm visits for your family</span>
+        <span><span class="material-symbols-outlined">check_circle</span> Direct line to the Kapkabai Farm team</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Form side -->
+  <section class="form-panel">
+    <div class="form-card">
+      <div id="formWrap">
+        <div class="auth-tabs" id="authTabs">
+          <button type="button" class="tab-btn active" data-tab="signup">Join / Sign Up</button>
+          <button type="button" class="tab-btn" data-tab="login">Log In</button>
+        </div>
+
+        <!-- SIGN UP PANEL -->
+        <div class="auth-panel active" id="signupPanel">
+          <div class="form-label-top">Membership Form</div>
+          <h1>Become part of <b>Kapkabai Farm</b></h1>
+          <p class="lede">Tell us who you are and how you'd like to connect with the farm. Karibu sana — welcome to the family.</p>
+
+          <form id="joinForm" novalidate>
+            <div class="form-msg error" id="signupMsg"></div>
+            <div class="field">
+              <label for="fullName">Full Name <i>*</i></label>
+              <input type="text" id="fullName" name="fullName" placeholder="e.g. Jepchirchir Bett" autocomplete="name" required>
+            </div>
+            <div class="two-col">
+              <div class="field">
+                <label for="email">Email Address <i>*</i></label>
+                <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" required>
+              </div>
+              <div class="field">
+                <label for="phone">Phone Number <i>*</i></label>
+                <input type="tel" id="phone" name="phone" placeholder="+254 7XX XXX XXX" autocomplete="tel" required>
+                <div class="hint">We confirm orders &amp; deliveries on this number.</div>
+              </div>
+            </div>
+            <div class="two-col">
+              <div class="field">
+                <label for="password">Password <i>*</i></label>
+                <input type="password" id="password" name="password" placeholder="Min. 8 characters" autocomplete="new-password" minlength="8" required oninput="updatePasswordStrength()">
+                <div id="password-strength-bar" style="height:4px;border-radius:2px;background:#e2e3db;margin-top:6px;overflow:hidden">
+                  <div id="password-strength-fill" style="height:100%;width:0%;border-radius:2px;transition:width .2s,background .2s"></div>
+                </div>
+                <div class="hint" id="password-hint">Use 8+ characters with at least one uppercase letter, one number, and one symbol.</div>
+              </div>
+              <div class="field">
+                <label for="passwordConfirm">Confirm Password <i>*</i></label>
+                <input type="password" id="passwordConfirm" name="passwordConfirm" placeholder="Repeat password" autocomplete="new-password" minlength="8" required>
+              </div>
+            </div>
+            <div class="two-col">
+              <div class="field">
+                <label for="location">Location <i>*</i></label>
+                <input type="text" id="location" name="location" placeholder="Town / Estate e.g. Kapsabet" autocomplete="address-level2" required>
+              </div>
+              <div class="field">
+                <label for="county">County</label>
+                <select id="county" name="county">
+                  <option value="">Select county…</option>
+                  <option>Nandi</option><option>Uasin Gishu</option><option>Trans Nzoia</option>
+                  <option>Kakamega</option><option>Kericho</option><option>Bomet</option>
+                  <option>Kisumu</option><option>Nakuru</option><option>Nairobi</option><option>Other</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label>What are you interested in?</label>
+              <div class="chips">
+                <label class="chip-check"><input type="checkbox" name="interests" value="Fresh Milk"><span>Fresh Milk</span></label>
+                <label class="chip-check"><input type="checkbox" name="interests" value="Eggs & Poultry"><span>Eggs &amp; Poultry</span></label>
+                <label class="chip-check"><input type="checkbox" name="interests" value="Vegetables"><span>Vegetables</span></label>
+                <label class="chip-check"><input type="checkbox" name="interests" value="Farm Visits"><span>Farm Visits</span></label>
+                <label class="chip-check"><input type="checkbox" name="interests" value="Bulk / Wholesale"><span>Bulk / Wholesale</span></label>
+              </div>
+            </div>
+            <div class="field">
+              <label for="message">Anything else? <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+              <textarea id="message" name="message" placeholder="Delivery notes, questions, bulk orders…"></textarea>
+            </div>
+            <button type="submit" class="btn-submit" id="submitBtn">
+              <span class="material-symbols-outlined" style="font-size:20px">how_to_reg</span> Submit &amp; Join the Farm
+            </button>
+            <p class="form-note">Your details stay with the farm — never shared, ever.</p>
+          </form>
+        </div>
+
+        <!-- LOG IN PANEL -->
+        <div class="auth-panel" id="loginPanel">
+          <div class="form-label-top">Member Login</div>
+          <h1>Welcome back to <b>Kapkabai Farm</b></h1>
+          <p class="lede">Log in with the email and password you used to join, and pick up right where you left off.</p>
+
+          <form id="loginForm" novalidate>
+            <div class="form-msg error" id="loginMsg"></div>
+            <div class="field">
+              <label for="loginEmail">Email Address <i>*</i></label>
+              <input type="email" id="loginEmail" name="loginEmail" placeholder="you@example.com" autocomplete="email" required>
+            </div>
+            <div class="field">
+              <label for="loginPassword">Password <i>*</i></label>
+              <input type="password" id="loginPassword" name="loginPassword" placeholder="Your password" autocomplete="current-password" required>
+              <a href="#" id="forgotLink" class="forgot-link" style="display:inline-block">Forgot password?</a>
+            </div>
+            <button type="submit" class="btn-submit" id="loginBtn">
+              <span class="material-symbols-outlined" style="font-size:20px">login</span> Log In
+            </button>
+            <p class="form-note">New here? Switch to <b>Join / Sign Up</b> above.</p>
+          </form>
+        </div>
+      </div>
+
+      <!-- Success -->
+      <div class="success" id="successPanel">
+        <div class="tick"><span class="material-symbols-outlined">check</span></div>
+        <h2 id="successTitle">Karibu to the farm!</h2>
+        <p id="successText">Your membership request has been received. The Kapkabai Farm team will review your details and contact you — you'll be able to log in and start shopping as soon as your account is approved.</p>
+        <div class="success-actions">
+          <a href="shop.html" class="btn-lime"><span class="material-symbols-outlined" style="font-size:20px">how_to_reg</span> Check My Approval Status</a>
+          <a href="index.html" class="btn-ghost">Back to Home</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="js/join.js"></script>
+</body>
+</html>

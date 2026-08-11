@@ -1,0 +1,12 @@
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .active-chip {
+            background-color: #012d1d !important;
+            color: #ffffff !important;
+            border-color: #012d1d !important;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+        .active-chip .material-symbols-outlined { color: #ffffff !important; }
+        input:focus, select:focus, textarea:focus { outline: 2px solid #3f6653; border-color: transparent; }
+        @keyframes success-pop { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+        .animate-success { animation: success-pop 0.4s ease-out; }
+    

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Workforce Production Log • Kapkabai Farm</title>
+<!-- SEO: internal tool — intentionally not indexed -->
+<meta name="robots" content="noindex, nofollow, noarchive">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/assets/favicon-16x16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta name="theme-color" content="#012d1d">
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+
+    <script src="js/production-tailwind-config.js"></script>
+    <link rel="stylesheet" href="css/production.css">
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen pb-32">
+
+    <!-- AUTH GATE -->
+    <div id="auth-gate" class="fixed inset-0 z-[100] bg-background flex items-center justify-center px-4">
+        <div class="flex flex-col items-center gap-3">
+            <span class="material-symbols-outlined text-4xl text-primary animate-spin">progress_activity</span>
+            <p class="text-sm text-on-surface-variant font-semibold">Checking your session…</p>
+        </div>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div id="login-gate" class="fixed inset-0 z-[100] bg-background flex items-center justify-center px-4" style="display:none">
+        <div class="w-full max-w-sm bg-white rounded-2xl shadow-xl p-6">
+            <div class="flex items-center gap-3 mb-5">
+                <div class="w-10 h-10 bg-primary rounded-xl flex items-center justify-center">
+                    <span class="material-symbols-outlined text-white">agriculture</span>
+                </div>
+                <div>
+                    <div class="font-bold text-lg text-primary leading-tight">Kapkabai Farm</div>
+                    <div class="text-[10px] font-mono text-outline uppercase tracking-widest -mt-0.5">Workforce Portal</div>
+                </div>
+            </div>
+            <p class="text-xs text-on-surface-variant mb-4">Sign in with the account you used to join Kapkabai Farm as a worker. Not signed up yet? <a href="join.html" class="text-primary font-bold underline">Join here</a> and select "Farm Worker" — an admin will approve your account before you can log entries.</p>
+            <div class="space-y-3">
+                <input type="email" id="login-email" placeholder="you@example.com" class="w-full h-12 bg-white border border-[#e2e3db] rounded-lg text-sm px-4 focus:ring-2 focus:ring-primary-container" autocomplete="username">
+                <input type="password" id="login-password" placeholder="Password" class="w-full h-12 bg-white border border-[#e2e3db] rounded-lg text-sm px-4 focus:ring-2 focus:ring-primary-container" autocomplete="current-password">
+                <div id="login-error" class="hidden text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl p-2.5"></div>
+                <button id="login-btn" onclick="attemptWorkerLogin()" class="w-full h-12 bg-primary text-white font-bold rounded-xl">Sign In</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOT AUTHORIZED (wrong role, pending, or disabled) -->
+    <div id="denied-gate" class="fixed inset-0 z-[100] bg-background flex items-center justify-center px-4" style="display:none">
+        <div class="w-full max-w-sm bg-white rounded-2xl shadow-xl p-6 text-center">
+            <span id="denied-icon" class="material-symbols-outlined text-4xl text-amber-500">hourglass_top</span>
+            <h2 id="denied-title" class="text-lg font-bold text-primary mt-3">Awaiting Approval</h2>
+            <p id="denied-desc" class="text-sm text-on-surface-variant mt-2">Your account hasn't been approved for the workforce portal yet.</p>
+            <button onclick="location.reload()" class="w-full mt-5 bg-primary text-white py-2.5 rounded-xl font-bold text-sm">Check Again</button>
+            <button onclick="workerLogout()" class="w-full mt-2 border border-gray-200 py-2.5 rounded-xl font-bold text-sm">Sign Out</button>
+        </div>
+    </div>
+
+    <div id="app-content" class="hidden">
+
+    <header class="bg-surface border-b border-[#e2e3db] w-full top-0 sticky z-40 flex justify-between items-center px-margin-mobile py-3 shadow-sm">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 bg-primary rounded-xl flex items-center justify-center">
+                <span class="material-symbols-outlined text-white text-xl">agriculture</span>
+            </div>
+            <div>
+                <h1 class="font-headline-md text-primary font-bold text-lg tracking-tight">Kapkabai Farm</h1>
+                <span class="text-[10px] font-mono text-outline block -mt-1">Workforce Portal</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <span class="px-3 py-1 bg-emerald-100 text-emerald-800 text-xs font-bold rounded-full flex items-center gap-1">
+                <span class="w-1.5 h-1.5 bg-emerald-600 rounded-full animate-pulse"></span> Online
+            </span>
+            <button onclick="workerLogout()" class="text-on-surface-variant hover:text-primary" title="Sign out">
+                <span class="material-symbols-outlined" style="font-size:20px">logout</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="px-margin-mobile pt-stack-lg max-w-md mx-auto">
+        <div class="mb-stack-lg">
+            <h2 class="text-2xl font-bold text-primary mb-1">Production Entry Log</h2>
+            <p class="text-sm text-on-surface-variant">Record harvested yield variables directly from active field blocks.</p>
+        </div>
+
+        <section class="mb-stack-lg">
+            <label class="font-label-caps text-on-surface-variant text-xs block mb-2 uppercase tracking-wider font-semibold">Enterprise</label>
+            <select id="enterprise-selector" class="w-full h-12 bg-white border border-gray-400 rounded-lg text-sm px-3 appearance-none" onchange="onEnterpriseChange()">
+                <option value="">Loading enterprises…</option>
+            </select>
+            <p class="text-xs text-on-surface-variant mt-1">This ties your entry to the right enterprise's cost &amp; yield tracking on the operator's dashboard.</p>
+        </section>
+
+        <section class="mb-stack-lg">
+            <label class="font-label-caps text-on-surface-variant text-xs block mb-2 uppercase tracking-wider font-semibold">Commodity Harvested</label>
+            <input type="text" id="commodity-input" placeholder="e.g. Whole Raw Milk, Sweet Corn, Sukuma Wiki" class="w-full h-12 bg-white border border-gray-400 rounded-lg text-sm px-3">
+        </section>
+
+        <form class="space-y-4 bg-surface-container-lowest p-4 rounded-xl border border-[#e2e3db] shadow-sm" id="production-form">
+            
+            <div class="grid grid-cols-2 gap-3">
+                <div class="space-y-1">
+                    <label class="font-label-caps text-xs text-on-surface-variant uppercase tracking-wider block font-semibold">Log Date</label>
+                    <input id="display-date" type="text" readonly class="w-full h-12 bg-gray-100 border border-[#e2e3db] rounded-lg text-sm text-on-surface px-4 font-mono outline-none"/>
+                </div>
+                <div class="space-y-1">
+                    <label class="font-label-caps text-xs text-on-surface-variant uppercase tracking-wider block font-semibold">Logged By</label>
+                    <input id="worker-name" type="text" readonly class="w-full h-12 bg-gray-100 border border-[#e2e3db] rounded-lg text-sm text-on-surface px-4 font-semibold outline-none"/>
+                </div>
+            </div>
+
+            <div class="space-y-1">
+                <label class="font-label-caps text-xs text-on-surface-variant uppercase tracking-wider block font-semibold">Yield Volume / Weight</label>
+                <div class="relative">
+                    <input id="quantity-input" class="w-full h-14 bg-white border border-gray-400 rounded-lg text-xl px-4 pr-24 font-mono focus:ring-2 focus:ring-primary-container" placeholder="0.00" required step="0.01" type="number"/>
+                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant font-label-caps text-xs bg-gray-100 px-2 py-1.5 rounded border border-[#e2e3db]" id="unit-preview">LITERS</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div class="space-y-1 relative">
+                    <label class="font-label-caps text-xs text-on-surface-variant uppercase tracking-wider block font-semibold">Scaling Unit</label>
+                    <select class="w-full h-12 bg-white border border-gray-400 rounded-lg text-sm px-3 appearance-none" id="unit-selector">
+                        <option value="Liters">Liters</option>
+                        <option value="Kilograms">Kilograms (Kgs)</option>
+                        <option value="Bags">Bags (50kg)</option>
+                        <option value="Crates">Crates</option>
+                    </select>
+                </div>
+                <div class="space-y-1 relative">
+                    <label class="font-label-caps text-xs text-on-surface-variant uppercase tracking-wider block font-semibold">Target Sector Block</label>
+                    <select class="w-full h-12 bg-white border border-gray-400 rounded-lg text-sm px-3 appearance-none" id="plot-selector">
+                        <option value="">Loading farm areas…</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="space-y-1">
+                <label class="font-label-caps text-xs text-on-surface-variant uppercase tracking-wider block font-semibold">Replenish Product Stock (optional)</label>
+                <select id="replenish-selector" class="w-full h-12 bg-white border border-gray-400 rounded-lg text-sm px-3 appearance-none">
+                    <option value="">Don't update any product's stock</option>
+                </select>
+            </div>
+
+            <div class="space-y-1">
+                <label class="font-label-caps text-xs text-on-surface-variant uppercase tracking-wider block font-semibold">Quality Field Observations</label>
+                <textarea id="notes-input" class="w-full bg-white border border-gray-400 rounded-lg text-sm p-3 min-h-[80px]" placeholder="Note down crop health, packaging updates, or collection observations..."></textarea>
+            </div>
+
+            <button class="w-full h-14 bg-primary text-white font-semibold rounded-xl shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 hover:bg-opacity-95" id="submit-btn" type="submit">
+                <span class="material-symbols-outlined" data-icon="check_circle">check_circle</span>
+                Submit Entry to Dashboard
+            </button>
+        </form>
+
+        <div class="mt-4 p-3 bg-secondary-fixed text-on-secondary-fixed rounded-xl flex items-center gap-3 border border-orange-200">
+            <span class="material-symbols-outlined text-amber-800" data-icon="info">info</span>
+            <p class="text-xs font-semibold">Manual input syncs directly with the central office </p>
+        </div>
+    </main>
+
+    <div class="fixed inset-x-0 bottom-6 mx-margin-mobile flex items-center justify-between p-4 bg-primary text-white rounded-xl translate-y-48 transition-transform duration-300 z-[60] shadow-xl" id="success-toast">
+        <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-green-400" data-icon="task_alt">task_alt</span>
+            <span class="font-semibold text-sm">Synchronized with Admin Central Database!</span>
+        </div>
+        <button class="material-symbols-outlined text-xs p-1 opacity-70 hover:opacity-100" onclick="hideToast()">close</button>
+    </div>
+
+    </div><!-- /app-content -->
+
+    <script src="js/production.js"></script>
+</body>
+</html>
