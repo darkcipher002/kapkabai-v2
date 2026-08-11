@@ -23,7 +23,7 @@
         let currentFilter = 'all';
         let searchQuery = '';
         let currentUser = null;   // { uid, fullName, email, phone, ... } from Firestore member profile
-        const DELIVERY_FEE = 150;
+        const DELIVERY_FEE = 10;
         const PAYSTACK_KEY = 'pk_live_48b4fa868492ff7b8639123afebf3e6b606185ed';
 
         /* ── Real auth guard: Firebase Auth is the source of truth, not just localStorage ── */
