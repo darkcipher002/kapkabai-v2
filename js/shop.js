@@ -17,7 +17,7 @@
         } catch(e) {
             console.warn('Firebase init failed:', e);
         }
-// update all delivey fee to 10
+// update all delivey fee to 20
         let products = [];
         let cart = [];
         let currentFilter = 'all';
@@ -26,7 +26,7 @@
         const DELIVERY_FEE = 20.00;  // KES 20 flat delivery fee
         const PAYSTACK_KEY = 'pk_live_48b4fa868492ff7b8639123afebf3e6b606185ed';
 
-        /* ── Real auth guard: Firebase Auth is the source of truth, not just localStorage ── */
+       // ── AUTH: check if user is logged in, redirect to join.html if not ──
         if (firebaseReady) {
             auth.onAuthStateChanged(async (user) => {
                 if (!user) {
